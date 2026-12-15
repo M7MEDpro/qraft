@@ -4,7 +4,7 @@ A clean, fast, 100% client-side QR code generator and zero-backend Link Tree stu
 
 ## Features
 
-- **All QR Content Types**: URL, Link Tree, Wi-Fi, Contact (vCard 3.0), WhatsApp, Calendar Event (iCal/VEVENT), Plain Text, Email, Phone, SMS, Location (Google Maps / `geo:`), and Social / Crypto Payment links.
+- **All QR Content Types**: URL, Link Tree, Wi-Fi, Contact (vCard 3.0), WhatsApp, Calendar Event (iCal/VEVENT), Plain Text, Email, Phone, SMS, Location (Google Maps / `geo:`), and Social / Payment links (Instagram, X, LinkedIn, GitHub, InstaPay, PayPal).
 - **Full Design & Brand Control**:
   - **True Transparent PNG & Vector SVG** export (ideal for posters, flyers, Figma, and Illustrator).
   - Solid, Linear Gradient, and Radial Gradient foregrounds with Hex pickers, quick swatches, FG/BG swap, and independent corner finder colors.

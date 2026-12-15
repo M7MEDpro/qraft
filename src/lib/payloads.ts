@@ -37,8 +37,8 @@ export function formatSocialPayload(
   const h = cleanHandle(handle);
   if (!h) return '';
 
-  // If user pasted a full URL already for web platforms, preserve it
-  if (/^https?:\/\//i.test(handle.trim()) && platform !== 'bitcoin' && platform !== 'ethereum') {
+  // If user pasted a full URL already, preserve it
+  if (/^https?:\/\//i.test(handle.trim())) {
     return handle.trim();
   }
 
@@ -59,18 +59,14 @@ export function formatSocialPayload(
       return `https://t.me/${h}`;
     case 'facebook':
       return `https://facebook.com/${h}`;
+    case 'instapay': {
+      const ipaUser = h.replace(/@instapay$/i, '');
+      return `https://ipn.eg/S/${encodeURIComponent(ipaUser)}/instapay`;
+    }
     case 'paypal':
       return amount.trim()
         ? `https://paypal.me/${h}/${encodeURIComponent(amount.trim())}`
         : `https://paypal.me/${h}`;
-    case 'bitcoin': {
-      const amt = amount.trim();
-      return amt ? `bitcoin:${h}?amount=${encodeURIComponent(amt)}` : `bitcoin:${h}`;
-    }
-    case 'ethereum': {
-      const amt = amount.trim();
-      return amt ? `ethereum:${h}?value=${encodeURIComponent(amt)}` : `ethereum:${h}`;
-    }
   }
 }
 
@@ -242,7 +238,7 @@ export function detectPayloadType(raw: string): { label: string; isUrl: boolean 
   if (/^geo:/i.test(s)) return { label: 'Geo Location', isUrl: false };
   if (/^https?:\/\/wa\.me\//i.test(s)) return { label: 'WhatsApp', isUrl: true };
   if (/\/t#[A-Za-z0-9_-]+/.test(s)) return { label: 'Qraft Link Tree', isUrl: true };
-  if (/^(bitcoin|ethereum):/i.test(s)) return { label: 'Crypto Payment', isUrl: false };
+  if (/^https?:\/\/(www\.)?ipn\.eg\//i.test(s)) return { label: 'InstaPay', isUrl: true };
   if (/^https?:\/\//i.test(s)) return { label: 'Website URL', isUrl: true };
   return { label: 'Plain Text', isUrl: false };
 }

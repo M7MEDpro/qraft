@@ -1,11 +1,17 @@
-import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
-import type { ContentState, QrContentType, SocialPlatform } from '../types/qr';
+import { useRef, useState } from 'react';
+import { ChevronDown, FileSpreadsheet, Layers, Plus, X } from 'lucide-react';
+import type { BatchLinkItem, ContentState, QrContentType, SocialPlatform } from '../types/qr';
 
 interface ContentFormProps {
   type: QrContentType;
   content: ContentState;
   onChange: <K extends keyof ContentState>(key: K, patch: Partial<ContentState[K]>) => void;
+  batchEnabled: boolean;
+  batchItems: BatchLinkItem[];
+  activeBatchIndex: number;
+  onToggleBatch: (enabled: boolean) => void;
+  onChangeBatchItems: (items: BatchLinkItem[]) => void;
+  onSelectBatchIndex: (idx: number) => void;
 }
 
 const inputCls =
@@ -22,31 +28,228 @@ const SOCIAL_PLATFORMS: { id: SocialPlatform; label: string; placeholder: string
   { id: 'github', label: 'GitHub', placeholder: 'username' },
   { id: 'telegram', label: 'Telegram', placeholder: 'username' },
   { id: 'facebook', label: 'Facebook', placeholder: 'page-or-username' },
+  { id: 'instapay', label: 'InstaPay', placeholder: 'username@instapay or ipn.eg link' },
   { id: 'paypal', label: 'PayPal.me', placeholder: 'username', hasAmount: true },
-  { id: 'bitcoin', label: 'Bitcoin', placeholder: 'bc1q... wallet address', hasAmount: true },
-  { id: 'ethereum', label: 'Ethereum', placeholder: '0x... wallet address', hasAmount: true },
 ];
 
-export function ContentForm({ type, content, onChange }: ContentFormProps) {
+export function ContentForm({
+  type,
+  content,
+  onChange,
+  batchEnabled,
+  batchItems,
+  activeBatchIndex,
+  onToggleBatch,
+  onChangeBatchItems,
+  onSelectBatchIndex,
+}: ContentFormProps) {
   const [showMoreVcard, setShowMoreVcard] = useState(false);
+  const csvInputRef = useRef<HTMLInputElement>(null);
+
+  const handleCsvUpload = (file: File | undefined) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') return;
+      const parsed: BatchLinkItem[] = reader.result
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line, idx) => {
+          const commaIdx = line.indexOf(',');
+          if (commaIdx > 0 && commaIdx < line.length - 1) {
+            const left = line.slice(0, commaIdx).trim().replace(/^"|"$/g, '');
+            const right = line.slice(commaIdx + 1).trim().replace(/^"|"$/g, '');
+            if (idx === 0 && /^(label|name|title)$/i.test(left) && /^(url|content|data|link)$/i.test(right)) {
+              return null;
+            }
+            return { id: `csv-${Date.now()}-${idx}`, label: left, url: right };
+          }
+          return { id: `csv-${Date.now()}-${idx}`, label: '', url: line };
+        })
+        .filter((item): item is BatchLinkItem => Boolean(item && item.url));
+
+      if (parsed.length >= 2) {
+        onChangeBatchItems(parsed);
+        onSelectBatchIndex(0);
+      } else if (parsed.length === 1) {
+        onChangeBatchItems([
+          parsed[0],
+          { id: `b-${Date.now()}-2`, label: '', url: '' },
+        ]);
+        onSelectBatchIndex(0);
+      }
+    };
+    reader.readAsText(file);
+  };
 
   switch (type) {
-    case 'url':
+    case 'url': {
+      if (!batchEnabled) {
+        return (
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" htmlFor="qr-url">
+                Link or Website
+              </label>
+              <button
+                type="button"
+                onClick={() => onToggleBatch(true)}
+                className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[11px] font-medium text-zinc-600 transition-colors hover:border-zinc-400 hover:bg-white hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-600 dark:hover:text-zinc-100"
+              >
+                <Layers className="h-3 w-3" />
+                Batch
+              </button>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                id="qr-url"
+                type="url"
+                className={inputCls}
+                placeholder="https://yourwebsite.com"
+                value={content.url.url}
+                onChange={(e) => onChange('url', { url: e.target.value })}
+              />
+              <button
+                type="button"
+                onClick={() => onToggleBatch(true)}
+                title="Add another link (Batch mode)"
+                aria-label="Add another link (Batch mode)"
+                className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition-colors hover:border-zinc-400 hover:bg-zinc-50 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400 dark:hover:border-zinc-600 dark:hover:text-zinc-100"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      const filledCount = batchItems.filter((i) => i.url.trim()).length;
+
       return (
-        <div>
-          <label className={labelCls} htmlFor="qr-url">
-            Link or Website
-          </label>
-          <input
-            id="qr-url"
-            type="url"
-            className={inputCls}
-            placeholder="https://yourwebsite.com"
-            value={content.url.url}
-            onChange={(e) => onChange('url', { url: e.target.value })}
-          />
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+              <Layers className="h-3.5 w-3.5 text-zinc-500" />
+              Batch Links ({filledCount})
+            </span>
+            <div className="flex items-center gap-1.5">
+              <input
+                ref={csvInputRef}
+                type="file"
+                accept=".csv,.txt"
+                className="hidden"
+                onChange={(e) => handleCsvUpload(e.target.files?.[0])}
+              />
+              <button
+                type="button"
+                onClick={() => csvInputRef.current?.click()}
+                className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 py-0.5 text-[11px] font-medium text-zinc-600 transition-colors hover:border-zinc-400 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-600 dark:hover:text-zinc-100"
+              >
+                <FileSpreadsheet className="h-3 w-3" />
+                CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => onToggleBatch(false)}
+                className="rounded-md px-2 py-0.5 text-[11px] font-medium text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+              >
+                Single link
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            {batchItems.map((item, idx) => {
+              const isActive = idx === activeBatchIndex;
+              return (
+                <div
+                  key={item.id}
+                  onClick={() => onSelectBatchIndex(idx)}
+                  className={`flex items-center gap-1.5 rounded-lg border p-1.5 transition-colors ${
+                    isActive
+                      ? 'border-zinc-900 bg-zinc-50/90 dark:border-zinc-500 dark:bg-zinc-900/70'
+                      : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950/60'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => onSelectBatchIndex(idx)}
+                    title={`Preview QR #${idx + 1}`}
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md font-mono text-[11px] font-semibold transition-colors ${
+                      isActive
+                        ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                        : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'
+                    }`}
+                  >
+                    {idx + 1}
+                  </button>
+                  <input
+                    type="url"
+                    placeholder={`https://example.com/link-${idx + 1}`}
+                    value={item.url}
+                    onFocus={() => onSelectBatchIndex(idx)}
+                    onChange={(e) => {
+                      const next = batchItems.map((b, i) =>
+                        i === idx ? { ...b, url: e.target.value } : b,
+                      );
+                      onChangeBatchItems(next);
+                    }}
+                    className="min-w-0 flex-1 bg-transparent px-2 py-1 text-sm text-zinc-950 placeholder:text-zinc-400 focus:outline-none dark:text-zinc-50 dark:placeholder:text-zinc-500"
+                  />
+                  <input
+                    type="text"
+                    placeholder="filename"
+                    value={item.label}
+                    onFocus={() => onSelectBatchIndex(idx)}
+                    onChange={(e) => {
+                      const next = batchItems.map((b, i) =>
+                        i === idx ? { ...b, label: e.target.value } : b,
+                      );
+                      onChangeBatchItems(next);
+                    }}
+                    className="hidden w-24 rounded-md border border-zinc-200 bg-white px-2 py-1 font-mono text-[11px] text-zinc-700 placeholder:text-zinc-400 focus:border-zinc-500 focus:outline-none sm:block dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300"
+                  />
+                  {batchItems.length > 2 && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const next = batchItems.filter((_, i) => i !== idx);
+                        onChangeBatchItems(next);
+                        if (activeBatchIndex >= next.length) {
+                          onSelectBatchIndex(Math.max(0, next.length - 1));
+                        }
+                      }}
+                      title="Remove link"
+                      className="rounded p-1 text-zinc-400 hover:bg-zinc-200/70 hover:text-red-600 dark:hover:bg-zinc-800 dark:hover:text-red-400"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              const next = [
+                ...batchItems,
+                { id: `b-${Date.now()}-${batchItems.length + 1}`, url: '', label: '' },
+              ];
+              onChangeBatchItems(next);
+              onSelectBatchIndex(next.length - 1);
+            }}
+            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-300 py-2 text-xs font-medium text-zinc-600 transition-colors hover:border-zinc-500 hover:text-zinc-950 dark:border-zinc-700 dark:text-zinc-400 dark:hover:border-zinc-500 dark:hover:text-zinc-100"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add link
+          </button>
         </div>
       );
+    }
 
     case 'text':
       return (
@@ -583,8 +786,8 @@ export function ContentForm({ type, content, onChange }: ContentFormProps) {
 
             <div>
               <label className={labelCls} htmlFor="soc-handle">
-                {current.id === 'bitcoin' || current.id === 'ethereum'
-                  ? 'Wallet Address'
+                {current.id === 'instapay'
+                  ? 'InstaPay Link or Handle'
                   : 'Username / Handle'}
               </label>
               <input

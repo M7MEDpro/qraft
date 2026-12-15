@@ -1,4 +1,4 @@
-import { Layers, Link2, Moon, QrCode, ScanLine, Sun } from 'lucide-react';
+import { Link2, Moon, QrCode, ScanLine, Sun } from 'lucide-react';
 import type { StudioMode } from '../types/qr';
 
 interface HeaderProps {
@@ -18,7 +18,6 @@ export function Header({
 }: HeaderProps) {
   const modes: { id: StudioMode; label: string; icon: typeof QrCode }[] = [
     { id: 'studio', label: 'QR Studio', icon: QrCode },
-    { id: 'batch', label: 'Batch', icon: Layers },
     { id: 'linktree', label: 'Link Tree', icon: Link2 },
   ];
 
@@ -80,7 +79,7 @@ export function Header({
             title="Scan or verify a QR code image"
           >
             <ScanLine className="h-3.5 w-3.5" strokeWidth={1.8} />
-            <span className="hidden sm:inline">Scan / Verify</span>
+            <span className="hidden sm:inline">Scan</span>
           </button>
 
           <button

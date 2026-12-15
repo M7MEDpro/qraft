@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
+  BatchLinkItem,
   ContentState,
   LinkTreeData,
   QrContentType,
@@ -15,6 +16,7 @@ import {
 import { buildLinkTreeUrl, decodeLinkTree, DEFAULT_LINK_TREE } from './lib/link-tree';
 import { DEFAULT_QR_STYLE } from './lib/presets';
 import { renderQrSvg } from './lib/qr-renderer';
+import { downloadBatchZip } from './lib/qr-export';
 import { verifyQrScannability, type ScanVerificationResult } from './lib/qr-verify';
 import { clearHistory, loadHistory, saveHistoryEntry } from './lib/history';
 import { Header } from './components/Header';
@@ -24,7 +26,7 @@ import { StyleControls } from './components/StyleControls';
 import { PreviewPanel } from './components/PreviewPanel';
 import { LinkTreeBuilder } from './components/LinkTreeBuilder';
 import { LinkTreePage } from './components/LinkTreePage';
-import { BatchGenerator } from './components/BatchGenerator';
+import { LinkTreeSiteEditor } from './components/LinkTreeSiteEditor';
 import { QrScannerModal } from './components/QrScannerModal';
 
 export function App() {
@@ -49,6 +51,16 @@ function StudioApp() {
   const [style, setStyle] = useState<QrStyleConfig>(DEFAULT_QR_STYLE);
   const [history, setHistory] = useState<QrHistoryEntry[]>(() => loadHistory());
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [siteEditorOpen, setSiteEditorOpen] = useState(false);
+
+  // Inline Batch state inside Link or Website (starts with 2 slots when toggled ON)
+  const [batchEnabled, setBatchEnabled] = useState(false);
+  const [batchItems, setBatchItems] = useState<BatchLinkItem[]>([
+    { id: 'b-1', url: DEFAULT_CONTENT_STATE.url.url, label: '' },
+    { id: 'b-2', url: '', label: '' },
+  ]);
+  const [activeBatchIndex, setActiveBatchIndex] = useState(0);
+  const [batchProgress, setBatchProgress] = useState<number | null>(null);
 
   // Support "Edit a copy" link from /t -> /?editTree=<encoded>
   useEffect(() => {
@@ -110,14 +122,49 @@ function StudioApp() {
     setStyle((prev) => ({ ...prev, ...patch }));
   };
 
+  const handleToggleBatch = (enabled: boolean) => {
+    if (enabled) {
+      setBatchItems((prev) => {
+        const hasAny = prev.some((i) => i.url.trim());
+        if (hasAny && prev.length >= 2) {
+          return prev.map((item, idx) =>
+            idx === 0 && !item.url.trim() ? { ...item, url: content.url.url } : item,
+          );
+        }
+        return [
+          { id: `b-${Date.now()}-1`, url: content.url.url, label: '' },
+          { id: `b-${Date.now()}-2`, url: '', label: '' },
+        ];
+      });
+      setActiveBatchIndex(0);
+      setBatchEnabled(true);
+    } else {
+      const firstFilled = batchItems.find((i) => i.url.trim());
+      if (firstFilled) {
+        handleContentPatch('url', { url: firstFilled.url });
+      }
+      setBatchEnabled(false);
+    }
+  };
+
   const linkTreeUrl = useMemo(() => buildLinkTreeUrl(linkTreeData), [linkTreeData]);
-
   const activeContentType: QrContentType = mode === 'linktree' ? 'linktree' : contentType;
+  const isInlineBatch = mode === 'studio' && contentType === 'url' && batchEnabled;
 
-  const rawPayload = useMemo(
-    () => buildQrPayload(activeContentType, content, linkTreeUrl),
-    [activeContentType, content, linkTreeUrl],
+  const filledBatchItems = useMemo(
+    () => batchItems.filter((i) => i.url.trim()),
+    [batchItems],
   );
+
+  const rawPayload = useMemo(() => {
+    if (isInlineBatch) {
+      const activeItem = batchItems[activeBatchIndex] ?? filledBatchItems[0];
+      const raw = activeItem?.url.trim() ?? '';
+      if (!raw) return '';
+      return /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(raw) ? raw : `https://${raw}`;
+    }
+    return buildQrPayload(activeContentType, content, linkTreeUrl);
+  }, [isInlineBatch, batchItems, activeBatchIndex, filledBatchItems, activeContentType, content, linkTreeUrl]);
 
   const render = useMemo(() => renderQrSvg(rawPayload, style), [rawPayload, style]);
 
@@ -168,6 +215,24 @@ function StudioApp() {
     setHistory(next);
   }, [activeContentType, exportBaseName, rawPayload, style]);
 
+  const handleDownloadBatch = async (format: 'png' | 'svg') => {
+    const valid = batchItems
+      .filter((i) => i.url.trim())
+      .map((i, idx) => ({
+        label: i.label.trim() || `qr-${idx + 1}`,
+        content: /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(i.url.trim())
+          ? i.url.trim()
+          : `https://${i.url.trim()}`,
+      }));
+    if (valid.length === 0) return;
+    setBatchProgress(0);
+    try {
+      await downloadBatchZip(valid, style, format, setBatchProgress);
+    } finally {
+      setBatchProgress(null);
+    }
+  };
+
   const handleRestoreHistory = (entry: QrHistoryEntry) => {
     setStyle({
       ...DEFAULT_QR_STYLE,
@@ -185,6 +250,7 @@ function StudioApp() {
     } else if (/^https?:\/\//i.test(entry.payload)) {
       setMode('studio');
       setContentType('url');
+      setBatchEnabled(false);
       handleContentPatch('url', { url: entry.payload });
     } else {
       setMode('studio');
@@ -207,6 +273,7 @@ function StudioApp() {
     setMode('studio');
     if (/^https?:\/\//i.test(decodedText)) {
       setContentType('url');
+      setBatchEnabled(false);
       handleContentPatch('url', { url: decodedText });
     } else {
       setContentType('text');
@@ -225,81 +292,85 @@ function StudioApp() {
       />
 
       <main className="mx-auto max-w-[1080px] px-4 py-6 sm:px-6 sm:py-8">
-        {mode === 'batch' ? (
-          <BatchGenerator style={style} />
-        ) : (
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-            {/* Left Column: Content + Customization */}
-            <div className="space-y-4 lg:col-span-7">
-              {/* Content Card */}
-              <section className="rounded-xl border border-zinc-200 bg-white p-4 sm:p-5 dark:border-zinc-800 dark:bg-[#111113]">
-                {mode === 'studio' && (
-                  <div className="mb-4">
-                    <ContentTypeSelector
-                      value={contentType}
-                      onChange={handleContentTypeChange}
-                    />
-                  </div>
-                )}
-
-                {mode === 'linktree' ? (
-                  <LinkTreeBuilder
-                    data={linkTreeData}
-                    onChange={setLinkTreeData}
-                    generatedUrl={linkTreeUrl}
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          {/* Left Column: Content + Customization */}
+          <div className="space-y-4 lg:col-span-7">
+            {/* Content Card */}
+            <section className="rounded-xl border border-zinc-200 bg-white p-4 sm:p-5 dark:border-zinc-800 dark:bg-[#111113]">
+              {mode === 'studio' && (
+                <div className="mb-4">
+                  <ContentTypeSelector
+                    value={contentType}
+                    onChange={handleContentTypeChange}
                   />
-                ) : (
-                  <div className="border-t border-zinc-200 pt-4 dark:border-zinc-800">
-                    <ContentForm
-                      type={contentType}
-                      content={content}
-                      onChange={handleContentPatch}
-                    />
-                  </div>
-                )}
-              </section>
+                </div>
+              )}
 
-              {/* Style & Technical Controls */}
-              <StyleControls
-                style={style}
-                onChange={handleStylePatch}
-                onReset={() => setStyle(DEFAULT_QR_STYLE)}
-                rawPayload={rawPayload}
-                version={render.version}
-                moduleCount={render.moduleCount}
-                byteLength={render.byteLength}
-                versionAutoUpgraded={render.versionAutoUpgraded}
-              />
-            </div>
+              {mode === 'linktree' ? (
+                <LinkTreeBuilder
+                  data={linkTreeData}
+                  onChange={setLinkTreeData}
+                  generatedUrl={linkTreeUrl}
+                  onOpenSiteEditor={() => setSiteEditorOpen(true)}
+                />
+              ) : (
+                <div className="border-t border-zinc-200 pt-4 dark:border-zinc-800">
+                  <ContentForm
+                    type={contentType}
+                    content={content}
+                    onChange={handleContentPatch}
+                    batchEnabled={batchEnabled}
+                    batchItems={batchItems}
+                    activeBatchIndex={activeBatchIndex}
+                    onToggleBatch={handleToggleBatch}
+                    onChangeBatchItems={setBatchItems}
+                    onSelectBatchIndex={setActiveBatchIndex}
+                  />
+                </div>
+              )}
+            </section>
 
-            {/* Right Column: Sticky Preview & Export */}
-            <div className="lg:col-span-5">
-              <PreviewPanel
-                render={render}
-                style={style}
-                verification={verification}
-                verifying={verifying}
-                exportBaseName={exportBaseName}
-                isLinkTree={mode === 'linktree'}
-                linkTreeData={linkTreeData}
-                linkTreeUrl={linkTreeUrl}
-                onQuickFixEcc={() => handleStylePatch({ ecc: 'H' })}
-                onChangeExportSize={(exportSize) => handleStylePatch({ exportSize })}
-                onSaveHistory={handleSaveHistory}
-                history={history}
-                onRestoreHistory={handleRestoreHistory}
-                onClearHistory={() => {
-                  clearHistory();
-                  setHistory([]);
-                }}
-              />
-            </div>
+            {/* Style & Technical Controls */}
+            <StyleControls
+              style={style}
+              onChange={handleStylePatch}
+              onReset={() => setStyle(DEFAULT_QR_STYLE)}
+              rawPayload={rawPayload}
+              version={render.version}
+              moduleCount={render.moduleCount}
+              byteLength={render.byteLength}
+              versionAutoUpgraded={render.versionAutoUpgraded}
+            />
           </div>
-        )}
 
-        <footer className="mt-12 text-center text-[11px] text-zinc-400 dark:text-zinc-600">
-          Qraft — Free, client-side QR & Link Tree studio. No tracking.
-        </footer>
+          {/* Right Column: Sticky Preview & Export */}
+          <div className="lg:col-span-5">
+            <PreviewPanel
+              render={render}
+              style={style}
+              verification={verification}
+              verifying={verifying}
+              exportBaseName={exportBaseName}
+              isLinkTree={mode === 'linktree'}
+              linkTreeData={linkTreeData}
+              linkTreeUrl={linkTreeUrl}
+              onOpenSiteEditor={() => setSiteEditorOpen(true)}
+              batchCount={isInlineBatch ? filledBatchItems.length : 0}
+              activeBatchPosition={activeBatchIndex + 1}
+              onDownloadBatch={isInlineBatch ? handleDownloadBatch : undefined}
+              batchProgress={batchProgress}
+              onQuickFixEcc={() => handleStylePatch({ ecc: 'H' })}
+              onChangeExportSize={(exportSize) => handleStylePatch({ exportSize })}
+              onSaveHistory={handleSaveHistory}
+              history={history}
+              onRestoreHistory={handleRestoreHistory}
+              onClearHistory={() => {
+                clearHistory();
+                setHistory([]);
+              }}
+            />
+          </div>
+        </div>
       </main>
 
       <QrScannerModal
@@ -307,6 +378,15 @@ function StudioApp() {
         onClose={() => setScannerOpen(false)}
         onLoadIntoStudio={handleLoadDecoded}
       />
+
+      {siteEditorOpen && (
+        <LinkTreeSiteEditor
+          data={linkTreeData}
+          onChange={setLinkTreeData}
+          generatedUrl={linkTreeUrl}
+          onClose={() => setSiteEditorOpen(false)}
+        />
+      )}
     </div>
   );
 }

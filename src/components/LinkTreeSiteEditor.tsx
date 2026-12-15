@@ -1,0 +1,892 @@
+import { useEffect, useState } from 'react';
+import {
+  AlignCenter,
+  AlignLeft,
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  Check,
+  ExternalLink,
+  Image as ImageIcon,
+  LayoutTemplate,
+  Link2,
+  Monitor,
+  PaintBucket,
+  Plus,
+  RotateCcw,
+  Smartphone,
+  Square,
+  Trash2,
+  Type,
+} from 'lucide-react';
+import type {
+  LinkTreeButtonRadius,
+  LinkTreeButtonStyle,
+  LinkTreeCoverStyle,
+  LinkTreeData,
+  LinkTreeFont,
+  LinkTreePattern,
+  LinkTreeStyle,
+} from '../types/qr';
+import { DEFAULT_LINK_TREE_STYLE, LINK_TREE_TEMPLATES } from '../lib/link-tree';
+import { VECTOR_ICONS } from '../lib/icon-registry';
+import { LinkTreeView, type LinkTreeEditorZone } from './LinkTreeView';
+
+interface LinkTreeSiteEditorProps {
+  data: LinkTreeData;
+  onChange: (next: LinkTreeData) => void;
+  generatedUrl: string;
+  onClose: () => void;
+}
+
+type EditorTool = 'templates' | 'background' | 'buttons' | 'text' | 'header' | 'links';
+
+const BG_SWATCHES = [
+  '#FAFAFA',
+  '#FFFFFF',
+  '#F4F1EA',
+  '#ECFDF5',
+  '#EFF6FF',
+  '#FEF2F2',
+  '#09090B',
+  '#0F172A',
+  '#1C1917',
+  '#064E3B',
+];
+
+function SwatchColorInput({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (hex: string) => void;
+}) {
+  return (
+    <div>
+      <label className="mb-1.5 block text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+        {label}
+      </label>
+      <div className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 dark:border-zinc-800 dark:bg-zinc-950">
+        <input
+          type="color"
+          value={/^#[0-9a-fA-F]{6}$/.test(value) ? value : '#09090B'}
+          onChange={(e) => onChange(e.target.value.toUpperCase())}
+          className="h-5 w-5 cursor-pointer rounded border-0 bg-transparent p-0"
+          aria-label={label}
+        />
+        <input
+          type="text"
+          maxLength={7}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-full bg-transparent font-mono text-xs text-zinc-900 uppercase focus:outline-none dark:text-zinc-100"
+        />
+      </div>
+    </div>
+  );
+}
+
+export function LinkTreeSiteEditor({
+  data,
+  onChange,
+  generatedUrl,
+  onClose,
+}: LinkTreeSiteEditorProps) {
+  const [tool, setTool] = useState<EditorTool>('templates');
+  const [viewport, setViewport] = useState<'mobile' | 'desktop'>('mobile');
+  const [selectedZone, setSelectedZone] = useState<LinkTreeEditorZone | null>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const patchStyle = (patch: Partial<LinkTreeStyle>) => {
+    onChange({
+      ...data,
+      style: { ...data.style, ...patch },
+    });
+  };
+
+  const handleSelectZone = (zone: LinkTreeEditorZone) => {
+    setSelectedZone(zone);
+    setTool(zone);
+  };
+
+  const tools: { id: EditorTool; label: string; icon: typeof LayoutTemplate }[] = [
+    { id: 'templates', label: 'Templates', icon: LayoutTemplate },
+    { id: 'background', label: 'Background', icon: PaintBucket },
+    { id: 'buttons', label: 'Buttons', icon: Square },
+    { id: 'text', label: 'Text', icon: Type },
+    { id: 'header', label: 'Header', icon: ImageIcon },
+    { id: 'links', label: 'Links', icon: Link2 },
+  ];
+
+  const st = data.style;
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col bg-[#F4F4F5] text-zinc-950 dark:bg-[#09090B] dark:text-zinc-50">
+      {/* Top Canva-style Editor Bar */}
+      <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-zinc-200 bg-white px-4 dark:border-zinc-800 dark:bg-[#111113]">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to QR
+          </button>
+          <span className="hidden text-xs font-semibold text-zinc-900 sm:inline dark:text-zinc-100">
+            Site Editor
+          </span>
+        </div>
+
+        {/* Center Viewport & Reset */}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center rounded-lg border border-zinc-200 bg-zinc-100 p-0.5 dark:border-zinc-800 dark:bg-zinc-900">
+            <button
+              type="button"
+              onClick={() => setViewport('mobile')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                viewport === 'mobile'
+                  ? 'bg-white text-zinc-950 shadow-2xs dark:bg-zinc-800 dark:text-zinc-50'
+                  : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400'
+              }`}
+            >
+              <Smartphone className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Mobile</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewport('desktop')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                viewport === 'desktop'
+                  ? 'bg-white text-zinc-950 shadow-2xs dark:bg-zinc-800 dark:text-zinc-50'
+                  : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400'
+              }`}
+            >
+              <Monitor className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Desktop</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() =>
+              onChange({
+                ...data,
+                theme: 'light',
+                accent: '#18181B',
+                style: { ...DEFAULT_LINK_TREE_STYLE },
+              })
+            }
+            title="Reset site design to default"
+            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">Reset</span>
+          </button>
+        </div>
+
+        {/* Right Actions */}
+        <div className="flex items-center gap-2">
+          <a
+            href={generatedUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 sm:inline-flex dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            Preview Live
+          </a>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-950 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
+          >
+            <Check className="h-3.5 w-3.5" />
+            Done
+          </button>
+        </div>
+      </header>
+
+      {/* Main 3-Pane Canva Workspace */}
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        {/* Left Vertical Icon Rail */}
+        <nav
+          aria-label="Site design tools"
+          className="flex shrink-0 flex-row gap-1 overflow-x-auto border-b border-zinc-200 bg-white p-2 md:w-[72px] md:flex-col md:border-r md:border-b-0 dark:border-zinc-800 dark:bg-[#111113]"
+        >
+          {tools.map((t) => {
+            const Icon = t.icon;
+            const active = tool === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  setTool(t.id);
+                  if (t.id === 'background' || t.id === 'header' || t.id === 'text' || t.id === 'buttons') {
+                    setSelectedZone(t.id);
+                  } else {
+                    setSelectedZone(null);
+                  }
+                }}
+                className={`flex shrink-0 flex-col items-center justify-center gap-1 rounded-lg px-2.5 py-2 text-[10px] font-medium transition-colors md:w-full md:px-1 md:py-2.5 ${
+                  active
+                    ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                    : 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100'
+                }`}
+              >
+                <Icon className="h-4 w-4" strokeWidth={1.8} />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Contextual Left Inspector Drawer */}
+        <aside className="max-h-[42vh] shrink-0 overflow-y-auto border-b border-zinc-200 bg-white p-4 md:max-h-none md:w-[292px] md:border-r md:border-b-0 dark:border-zinc-800 dark:bg-[#111113]">
+          {tool === 'templates' && (
+            <div className="space-y-3">
+              <h2 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                Templates
+              </h2>
+              <div className="grid grid-cols-2 gap-2.5">
+                {LINK_TREE_TEMPLATES.map((tpl) => {
+                  const bgCss =
+                    tpl.style.bgMode === 'gradient'
+                      ? `linear-gradient(${tpl.style.bgAngle}deg, ${tpl.style.bgColor}, ${tpl.style.bgColor2})`
+                      : tpl.style.bgColor;
+                  return (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() =>
+                        onChange({
+                          ...data,
+                          theme: tpl.theme,
+                          accent: tpl.accent,
+                          style: { ...tpl.style },
+                        })
+                      }
+                      className="group overflow-hidden rounded-xl border border-zinc-200 text-left transition-all hover:border-zinc-950 dark:border-zinc-800 dark:hover:border-zinc-300"
+                    >
+                      {/* Miniature Live Card Preview */}
+                      <div
+                        style={{ background: bgCss }}
+                        className="flex h-24 flex-col items-center justify-center gap-1.5 p-2.5"
+                      >
+                        <div
+                          className={`h-5 w-5 ${
+                            tpl.style.avatarShape === 'rounded' ? 'rounded-md' : 'rounded-full'
+                          }`}
+                          style={{ backgroundColor: tpl.accent }}
+                        />
+                        <div
+                          className="h-1.5 w-12 rounded-full opacity-80"
+                          style={{ backgroundColor: tpl.style.textColor }}
+                        />
+                        <div className="mt-0.5 w-full space-y-1">
+                          <div
+                            className={`h-3 w-full ${
+                              tpl.style.btnRadius === 'pill'
+                                ? 'rounded-full'
+                                : tpl.style.btnRadius === 'sharp'
+                                  ? 'rounded-none'
+                                  : 'rounded'
+                            }`}
+                            style={{
+                              backgroundColor:
+                                tpl.style.btnStyle === 'outline' ? 'transparent' : tpl.style.btnColor,
+                              border: `1px solid ${tpl.style.btnBorderColor}`,
+                              boxShadow:
+                                tpl.style.btnStyle === 'shadow'
+                                  ? `2px 2px 0 0 ${tpl.style.btnBorderColor}`
+                                  : undefined,
+                            }}
+                          />
+                          <div
+                            className={`h-3 w-full ${
+                              tpl.style.btnRadius === 'pill'
+                                ? 'rounded-full'
+                                : tpl.style.btnRadius === 'sharp'
+                                  ? 'rounded-none'
+                                  : 'rounded'
+                            }`}
+                            style={{
+                              backgroundColor:
+                                tpl.style.btnStyle === 'outline' ? 'transparent' : tpl.style.btnColor,
+                              border: `1px solid ${tpl.style.btnBorderColor}`,
+                              boxShadow:
+                                tpl.style.btnStyle === 'shadow'
+                                  ? `2px 2px 0 0 ${tpl.style.btnBorderColor}`
+                                  : undefined,
+                            }}
+                          />
+                        </div>
+                      </div>
+                      <div className="border-t border-zinc-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-zinc-800 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
+                        {tpl.name}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {tool === 'background' && (
+            <div className="space-y-4">
+              <h2 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Background</h2>
+
+              <div className="grid grid-cols-2 gap-1.5">
+                {(['solid', 'gradient'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => patchStyle({ bgMode: m })}
+                    className={`rounded-lg border py-1.5 text-xs font-medium capitalize transition-colors ${
+                      st.bgMode === m
+                        ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                        : 'border-zinc-200 bg-white text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400'
+                    }`}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 gap-3">
+                <SwatchColorInput
+                  label={st.bgMode === 'gradient' ? 'Start Color' : 'Background Color'}
+                  value={st.bgColor}
+                  onChange={(bgColor) => patchStyle({ bgColor })}
+                />
+                {st.bgMode === 'gradient' && (
+                  <>
+                    <SwatchColorInput
+                      label="End Color"
+                      value={st.bgColor2}
+                      onChange={(bgColor2) => patchStyle({ bgColor2 })}
+                    />
+                    <div>
+                      <div className="mb-1 flex justify-between text-[11px]">
+                        <span className="font-medium text-zinc-500">Angle</span>
+                        <span className="font-mono text-zinc-500">{st.bgAngle}°</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={360}
+                        step={5}
+                        value={st.bgAngle}
+                        onChange={(e) => patchStyle({ bgAngle: Number(e.target.value) })}
+                        className="w-full"
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <div>
+                <span className="mb-1.5 block text-[11px] font-medium text-zinc-500">
+                  Quick Swatches
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {BG_SWATCHES.map((hex) => (
+                    <button
+                      key={hex}
+                      type="button"
+                      onClick={() => patchStyle({ bgColor: hex })}
+                      title={hex}
+                      className={`h-6 w-6 rounded-md border transition-transform hover:scale-110 ${
+                        st.bgColor.toUpperCase() === hex
+                          ? 'ring-2 ring-zinc-950 ring-offset-2 dark:ring-zinc-100 dark:ring-offset-[#111113]'
+                          : 'border-zinc-300 dark:border-zinc-700'
+                      }`}
+                      style={{ backgroundColor: hex }}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <span className="mb-1.5 block text-[11px] font-medium text-zinc-500">
+                  Surface Pattern
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(['none', 'dots', 'grid'] as LinkTreePattern[]).map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => patchStyle({ pattern: p })}
+                      className={`rounded-lg border py-1.5 text-xs font-medium capitalize transition-colors ${
+                        st.pattern === p
+                          ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                          : 'border-zinc-200 bg-white text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400'
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {tool === 'buttons' && (
+            <div className="space-y-4">
+              <h2 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                Link Buttons
+              </h2>
+
+              <div>
+                <span className="mb-1.5 block text-[11px] font-medium text-zinc-500">Style</span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(
+                    [
+                      { id: 'fill', label: 'Filled' },
+                      { id: 'outline', label: 'Outline' },
+                      { id: 'soft', label: 'Soft Tint' },
+                      { id: 'shadow', label: 'Hard Shadow' },
+                    ] as { id: LinkTreeButtonStyle; label: string }[]
+                  ).map((b) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => patchStyle({ btnStyle: b.id })}
+                      className={`rounded-lg border py-2 text-xs font-medium transition-colors ${
+                        st.btnStyle === b.id
+                          ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                          : 'border-zinc-200 bg-white text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400'
+                      }`}
+                    >
+                      {b.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <span className="mb-1.5 block text-[11px] font-medium text-zinc-500">
+                  Corner Radius
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      { id: 'sharp', label: 'Sharp' },
+                      { id: 'rounded', label: 'Rounded' },
+                      { id: 'pill', label: 'Pill' },
+                    ] as { id: LinkTreeButtonRadius; label: string }[]
+                  ).map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => patchStyle({ btnRadius: r.id })}
+                      className={`rounded-lg border py-1.5 text-xs font-medium transition-colors ${
+                        st.btnRadius === r.id
+                          ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                          : 'border-zinc-200 bg-white text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400'
+                      }`}
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <SwatchColorInput
+                  label="Button Fill"
+                  value={st.btnColor}
+                  onChange={(btnColor) => patchStyle({ btnColor })}
+                />
+                <SwatchColorInput
+                  label="Button Text"
+                  value={st.btnTextColor}
+                  onChange={(btnTextColor) => patchStyle({ btnTextColor })}
+                />
+                <SwatchColorInput
+                  label="Border / Shadow Color"
+                  value={st.btnBorderColor}
+                  onChange={(btnBorderColor) => patchStyle({ btnBorderColor })}
+                />
+              </div>
+            </div>
+          )}
+
+          {tool === 'text' && (
+            <div className="space-y-4">
+              <h2 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                Typography & Colors
+              </h2>
+
+              <div>
+                <span className="mb-1.5 block text-[11px] font-medium text-zinc-500">Font</span>
+                <div className="space-y-1.5">
+                  {(
+                    [
+                      { id: 'sans', label: 'Clean Sans', family: "'Inter', sans-serif" },
+                      { id: 'serif', label: 'Editorial Serif', family: "'Playfair Display', serif" },
+                      { id: 'display', label: 'Modern Display', family: "'Space Grotesk', sans-serif" },
+                      { id: 'mono', label: 'Technical Mono', family: "'JetBrains Mono', monospace" },
+                    ] as { id: LinkTreeFont; label: string; family: string }[]
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => patchStyle({ font: f.id })}
+                      style={{ fontFamily: f.family }}
+                      className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-sm transition-colors ${
+                        st.font === f.id
+                          ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                          : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300'
+                      }`}
+                    >
+                      <span>{f.label}</span>
+                      <span className="text-xs opacity-60">Aa</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <span className="mb-1.5 block text-[11px] font-medium text-zinc-500">
+                  Header Alignment
+                </span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => patchStyle({ align: 'center' })}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-lg border py-1.5 text-xs font-medium ${
+                      st.align === 'center'
+                        ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                        : 'border-zinc-200 bg-white text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400'
+                    }`}
+                  >
+                    <AlignCenter className="h-3.5 w-3.5" />
+                    Center
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => patchStyle({ align: 'left' })}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-lg border py-1.5 text-xs font-medium ${
+                      st.align === 'left'
+                        ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                        : 'border-zinc-200 bg-white text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400'
+                    }`}
+                  >
+                    <AlignLeft className="h-3.5 w-3.5" />
+                    Left
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <SwatchColorInput
+                  label="Heading Color"
+                  value={st.textColor}
+                  onChange={(textColor) => patchStyle({ textColor })}
+                />
+                <SwatchColorInput
+                  label="Bio / Subtitle Color"
+                  value={st.subtextColor}
+                  onChange={(subtextColor) => patchStyle({ subtextColor })}
+                />
+              </div>
+            </div>
+          )}
+
+          {tool === 'header' && (
+            <div className="space-y-4">
+              <h2 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                Header & Avatar
+              </h2>
+
+              <div>
+                <span className="mb-1.5 block text-[11px] font-medium text-zinc-500">
+                  Cover Banner
+                </span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(
+                    [
+                      { id: 'none', label: 'None' },
+                      { id: 'accent', label: 'Solid Accent' },
+                      { id: 'gradient', label: 'Gradient' },
+                      { id: 'image', label: 'Image URL' },
+                    ] as { id: LinkTreeCoverStyle; label: string }[]
+                  ).map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => patchStyle({ coverStyle: c.id })}
+                      className={`rounded-lg border py-1.5 text-xs font-medium transition-colors ${
+                        st.coverStyle === c.id
+                          ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                          : 'border-zinc-200 bg-white text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400'
+                      }`}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+
+                {st.coverStyle === 'image' && (
+                  <input
+                    type="url"
+                    placeholder="https://.../cover.jpg"
+                    value={st.coverImage}
+                    onChange={(e) => patchStyle({ coverImage: e.target.value })}
+                    className="mt-2 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs focus:border-zinc-950 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950"
+                  />
+                )}
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-[11px] font-medium text-zinc-500">
+                  Avatar Type
+                </label>
+                <select
+                  value={data.avatarMode}
+                  onChange={(e) =>
+                    onChange({
+                      ...data,
+                      avatarMode: e.target.value as LinkTreeData['avatarMode'],
+                    })
+                  }
+                  className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-2 text-xs dark:border-zinc-800 dark:bg-zinc-950"
+                >
+                  <option value="initials">Initials</option>
+                  <option value="icon">Vector Icon</option>
+                  <option value="image">Image URL</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-[11px] font-medium text-zinc-500">
+                  {data.avatarMode === 'initials'
+                    ? 'Initials (1–2 chars)'
+                    : data.avatarMode === 'icon'
+                      ? 'Choose Icon'
+                      : 'Avatar Image URL'}
+                </label>
+                {data.avatarMode === 'icon' ? (
+                  <select
+                    value={data.avatarValue || 'link'}
+                    onChange={(e) => onChange({ ...data, avatarValue: e.target.value })}
+                    className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-2 text-xs dark:border-zinc-800 dark:bg-zinc-950"
+                  >
+                    {VECTOR_ICONS.map((ic) => (
+                      <option key={ic.id} value={ic.id}>
+                        {ic.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type={data.avatarMode === 'image' ? 'url' : 'text'}
+                    maxLength={data.avatarMode === 'initials' ? 2 : 240}
+                    placeholder={data.avatarMode === 'initials' ? 'AM' : 'https://.../avatar.png'}
+                    value={data.avatarValue}
+                    onChange={(e) => onChange({ ...data, avatarValue: e.target.value })}
+                    className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-2 text-xs focus:border-zinc-950 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950"
+                  />
+                )}
+              </div>
+
+              <div>
+                <span className="mb-1.5 block text-[11px] font-medium text-zinc-500">
+                  Avatar Shape
+                </span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(['circle', 'rounded'] as const).map((shape) => (
+                    <button
+                      key={shape}
+                      type="button"
+                      onClick={() => patchStyle({ avatarShape: shape })}
+                      className={`rounded-lg border py-1.5 text-xs font-medium capitalize ${
+                        st.avatarShape === shape
+                          ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                          : 'border-zinc-200 bg-white text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400'
+                      }`}
+                    >
+                      {shape === 'circle' ? 'Circle' : 'Rounded Box'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <SwatchColorInput
+                label="Accent Color"
+                value={data.accent}
+                onChange={(accent) => onChange({ ...data, accent })}
+              />
+            </div>
+          )}
+
+          {tool === 'links' && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                  Content & Links
+                </h2>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChange({
+                      ...data,
+                      links: [
+                        ...data.links,
+                        { id: `l-${Date.now()}`, title: '', url: '', icon: 'link' },
+                      ],
+                    })
+                  }
+                  className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                >
+                  <Plus className="h-3 w-3" />
+                  Add
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                <input
+                  type="text"
+                  placeholder="Display Name"
+                  value={data.name}
+                  onChange={(e) => onChange({ ...data, name: e.target.value })}
+                  className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs focus:border-zinc-950 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950"
+                />
+                <input
+                  type="text"
+                  placeholder="Short Bio"
+                  value={data.bio}
+                  onChange={(e) => onChange({ ...data, bio: e.target.value })}
+                  className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs focus:border-zinc-950 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950"
+                />
+              </div>
+
+              <div className="space-y-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
+                {data.links.map((item, idx) => (
+                  <div
+                    key={item.id}
+                    className="space-y-1.5 rounded-lg border border-zinc-200 bg-zinc-50/70 p-2 dark:border-zinc-800 dark:bg-zinc-900/50"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <select
+                        value={item.icon}
+                        onChange={(e) => {
+                          const links = data.links.map((l, i) =>
+                            i === idx ? { ...l, icon: e.target.value } : l,
+                          );
+                          onChange({ ...data, links });
+                        }}
+                        className="w-24 rounded border border-zinc-200 bg-white px-1.5 py-1 text-[11px] dark:border-zinc-800 dark:bg-zinc-950"
+                      >
+                        {VECTOR_ICONS.map((ic) => (
+                          <option key={ic.id} value={ic.id}>
+                            {ic.label}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="text"
+                        placeholder="Label"
+                        value={item.title}
+                        onChange={(e) => {
+                          const links = data.links.map((l, i) =>
+                            i === idx ? { ...l, title: e.target.value } : l,
+                          );
+                          onChange({ ...data, links });
+                        }}
+                        className="min-w-0 flex-1 rounded border border-zinc-200 bg-white px-2 py-1 text-[11px] dark:border-zinc-800 dark:bg-zinc-950"
+                      />
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="url"
+                        placeholder="https://..."
+                        value={item.url}
+                        onChange={(e) => {
+                          const links = data.links.map((l, i) =>
+                            i === idx ? { ...l, url: e.target.value } : l,
+                          );
+                          onChange({ ...data, links });
+                        }}
+                        className="min-w-0 flex-1 rounded border border-zinc-200 bg-white px-2 py-1 text-[11px] dark:border-zinc-800 dark:bg-zinc-950"
+                      />
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => {
+                          const links = [...data.links];
+                          [links[idx - 1], links[idx]] = [links[idx], links[idx - 1]];
+                          onChange({ ...data, links });
+                        }}
+                        className="rounded p-1 text-zinc-400 hover:bg-zinc-200 disabled:opacity-30 dark:hover:bg-zinc-800"
+                      >
+                        <ArrowUp className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === data.links.length - 1}
+                        onClick={() => {
+                          const links = [...data.links];
+                          [links[idx + 1], links[idx]] = [links[idx], links[idx + 1]];
+                          onChange({ ...data, links });
+                        }}
+                        className="rounded p-1 text-zinc-400 hover:bg-zinc-200 disabled:opacity-30 dark:hover:bg-zinc-800"
+                      >
+                        <ArrowDown className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onChange({ ...data, links: data.links.filter((_, i) => i !== idx) })
+                        }
+                        className="rounded p-1 text-zinc-400 hover:text-red-600"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </aside>
+
+        {/* Center Interactive Artboard Canvas */}
+        <main
+          className="relative flex flex-1 flex-col items-center justify-start overflow-y-auto bg-[#ECECEF] p-5 sm:p-8 dark:bg-[#050507]"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(113,113,122,0.22) 1px, transparent 1px)',
+            backgroundSize: '20px 20px',
+          }}
+        >
+          <div
+            className={`w-full overflow-hidden border border-zinc-300 shadow-xl transition-all dark:border-zinc-700 ${
+              viewport === 'mobile'
+                ? 'max-w-[375px] rounded-[28px]'
+                : 'max-w-[680px] rounded-xl'
+            }`}
+          >
+            <LinkTreeView
+              data={data}
+              compact
+              editorMode
+              selectedZone={selectedZone}
+              onSelectZone={handleSelectZone}
+            />
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}

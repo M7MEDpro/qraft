@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Check, Pencil, Share2 } from 'lucide-react';
 import { parseLinkTreeFromLocation } from '../lib/link-tree';
+import { relativeLuminance } from '../lib/qr-verify';
 import { LinkTreeView } from './LinkTreeView';
 
 export function LinkTreePage() {
@@ -51,19 +52,19 @@ export function LinkTreePage() {
     );
   }
 
-  const isDark = parsed.data.theme === 'dark';
+  const isDark = relativeLuminance(parsed.data.style.bgColor) < 0.35;
 
   return (
     <div className="relative min-h-screen">
       {/* Subtle Share Button */}
-      <div className="fixed top-4 right-4 z-10 flex items-center gap-1.5">
+      <div className="fixed top-4 right-4 z-20 flex items-center gap-1.5">
         <button
           type="button"
           onClick={handleShare}
           className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium backdrop-blur-sm transition-colors ${
             isDark
-              ? 'border-zinc-800 bg-zinc-900/80 text-zinc-200 hover:bg-zinc-800'
-              : 'border-zinc-200 bg-white/85 text-zinc-700 hover:bg-white'
+              ? 'border-white/15 bg-black/40 text-white hover:bg-black/60'
+              : 'border-black/10 bg-white/85 text-zinc-800 hover:bg-white'
           }`}
         >
           {copied ? <Check className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
@@ -75,8 +76,8 @@ export function LinkTreePage() {
 
       {/* Discreet Footer */}
       <footer
-        className={`fixed right-0 bottom-0 left-0 flex items-center justify-center gap-4 py-3 text-[11px] ${
-          isDark ? 'text-zinc-500' : 'text-zinc-400'
+        className={`fixed right-0 bottom-0 left-0 z-20 flex items-center justify-center gap-4 py-3 text-[11px] ${
+          isDark ? 'text-white/55' : 'text-black/45'
         }`}
       >
         <a href="/" className="hover:underline">

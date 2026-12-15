@@ -1,12 +1,12 @@
-import { useState } from 'react';
-import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from 'lucide-react';
-import type { LinkTreeData, LinkTreeTheme } from '../types/qr';
+import { ArrowDown, ArrowUp, Paintbrush, Plus, Trash2 } from 'lucide-react';
+import type { LinkTreeData } from '../types/qr';
 import { VECTOR_ICONS } from '../lib/icon-registry';
 
 interface LinkTreeBuilderProps {
   data: LinkTreeData;
   onChange: (next: LinkTreeData) => void;
   generatedUrl: string;
+  onOpenSiteEditor: () => void;
 }
 
 const inputCls =
@@ -14,16 +14,19 @@ const inputCls =
 
 const labelCls = 'mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-400';
 
-const THEMES: { id: LinkTreeTheme; label: string }[] = [
-  { id: 'light', label: 'Light' },
-  { id: 'dark', label: 'Dark' },
-  { id: 'stone', label: 'Warm Stone' },
-  { id: 'contrast', label: 'High Contrast' },
-];
+const FONT_LABELS: Record<LinkTreeData['style']['font'], string> = {
+  sans: 'Sans',
+  serif: 'Editorial Serif',
+  display: 'Modern Display',
+  mono: 'Mono',
+};
 
-export function LinkTreeBuilder({ data, onChange, generatedUrl }: LinkTreeBuilderProps) {
-  const [showAppearance, setShowAppearance] = useState(false);
-
+export function LinkTreeBuilder({
+  data,
+  onChange,
+  generatedUrl,
+  onOpenSiteEditor,
+}: LinkTreeBuilderProps) {
   const updateField = <K extends keyof LinkTreeData>(key: K, val: LinkTreeData[K]) => {
     onChange({ ...data, [key]: val });
   };
@@ -56,20 +59,11 @@ export function LinkTreeBuilder({ data, onChange, generatedUrl }: LinkTreeBuilde
   };
 
   const urlLen = generatedUrl.length;
-  const densityLabel =
-    urlLen < 320
-      ? { text: 'Fast scan', cls: 'text-emerald-600 dark:text-emerald-400' }
-      : urlLen < 650
-        ? { text: 'Good scan', cls: 'text-zinc-500 dark:text-zinc-400' }
-        : { text: 'Dense QR', cls: 'text-amber-600 dark:text-amber-400' };
-
-  const themeName = THEMES.find((t) => t.id === data.theme)?.label ?? 'Light';
-  const avatarSummary =
-    data.avatarMode === 'initials'
-      ? 'Initials'
-      : data.avatarMode === 'icon'
-        ? 'Icon'
-        : 'Image';
+  const st = data.style;
+  const bgPreview =
+    st.bgMode === 'gradient'
+      ? `linear-gradient(${st.bgAngle}deg, ${st.bgColor}, ${st.bgColor2})`
+      : st.bgColor;
 
   return (
     <div className="space-y-4">
@@ -78,9 +72,11 @@ export function LinkTreeBuilder({ data, onChange, generatedUrl }: LinkTreeBuilde
         <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
           Link Tree
         </span>
-        <span className={`font-mono text-[11px] font-medium ${densityLabel.cls}`}>
-          {urlLen} chars · {densityLabel.text}
-        </span>
+        {urlLen > 900 && (
+          <span className="font-mono text-[11px] font-medium text-amber-600 dark:text-amber-400">
+            Long URL ({urlLen} chars)
+          </span>
+        )}
       </div>
 
       {/* Essential Profile Fields */}
@@ -113,119 +109,35 @@ export function LinkTreeBuilder({ data, onChange, generatedUrl }: LinkTreeBuilde
         </div>
       </div>
 
-      {/* Collapsible Page Appearance */}
-      <div className="rounded-lg border border-zinc-200 dark:border-zinc-800">
-        <button
-          type="button"
-          onClick={() => setShowAppearance((v) => !v)}
-          className="flex w-full items-center justify-between px-3 py-2.5 text-left text-xs transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/50"
-        >
-          <span className="font-medium text-zinc-800 dark:text-zinc-200">Page appearance</span>
-          <span className="flex items-center gap-2 text-zinc-500">
-            <span className="flex items-center gap-1.5 text-[11px]">
-              <span
-                className="h-2.5 w-2.5 rounded-full border border-black/15"
-                style={{ backgroundColor: data.accent || '#18181B' }}
-              />
-              {themeName} · {avatarSummary}
-            </span>
-            <ChevronDown
-              className={`h-3.5 w-3.5 transition-transform ${showAppearance ? 'rotate-180' : ''}`}
+      {/* Canva-Style Visual Site Editor Entry Card */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50/80 px-3.5 py-3 dark:border-zinc-800 dark:bg-zinc-900/50">
+        <div className="flex items-center gap-3">
+          <div
+            style={{ background: bgPreview }}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-black/15 shadow-2xs dark:border-white/15"
+          >
+            <span
+              className="h-3.5 w-3.5 rounded-full border border-white/50"
+              style={{ backgroundColor: data.accent || '#18181B' }}
             />
-          </span>
-        </button>
-
-        {showAppearance && (
-          <div className="space-y-3 border-t border-zinc-200 p-3 dark:border-zinc-800">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div>
-                <label className={labelCls}>Avatar Style</label>
-                <select
-                  className={inputCls}
-                  value={data.avatarMode}
-                  onChange={(e) =>
-                    updateField('avatarMode', e.target.value as LinkTreeData['avatarMode'])
-                  }
-                >
-                  <option value="initials">Initials</option>
-                  <option value="icon">Icon</option>
-                  <option value="image">Image URL</option>
-                </select>
-              </div>
-
-              <div>
-                <label className={labelCls}>
-                  {data.avatarMode === 'initials'
-                    ? 'Initials (1–2 chars)'
-                    : data.avatarMode === 'icon'
-                      ? 'Avatar Icon'
-                      : 'Avatar Image URL'}
-                </label>
-                {data.avatarMode === 'icon' ? (
-                  <select
-                    className={inputCls}
-                    value={data.avatarValue || 'link'}
-                    onChange={(e) => updateField('avatarValue', e.target.value)}
-                  >
-                    {VECTOR_ICONS.map((ic) => (
-                      <option key={ic.id} value={ic.id}>
-                        {ic.label}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <input
-                    type={data.avatarMode === 'image' ? 'url' : 'text'}
-                    maxLength={data.avatarMode === 'initials' ? 2 : 240}
-                    className={inputCls}
-                    placeholder={data.avatarMode === 'initials' ? 'AM' : 'https://.../avatar.png'}
-                    value={data.avatarValue}
-                    onChange={(e) => updateField('avatarValue', e.target.value)}
-                  />
-                )}
-              </div>
-
-              <div>
-                <label className={labelCls}>Accent Color</label>
-                <div className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 dark:border-zinc-800 dark:bg-zinc-950">
-                  <input
-                    type="color"
-                    value={/^#[0-9a-fA-F]{6}$/.test(data.accent) ? data.accent : '#18181B'}
-                    onChange={(e) => updateField('accent', e.target.value.toUpperCase())}
-                    className="h-6 w-6 cursor-pointer rounded border-0 bg-transparent p-0"
-                  />
-                  <input
-                    type="text"
-                    maxLength={7}
-                    value={data.accent}
-                    onChange={(e) => updateField('accent', e.target.value)}
-                    className="w-full bg-transparent font-mono text-xs uppercase focus:outline-none dark:text-zinc-100"
-                  />
-                </div>
-              </div>
+          </div>
+          <div>
+            <div className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+              Site Design
             </div>
-
-            <div>
-              <span className={labelCls}>Page Theme</span>
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-                {THEMES.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => updateField('theme', t.id)}
-                    className={`rounded-lg border py-1.5 text-xs font-medium transition-colors ${
-                      data.theme === t.id
-                        ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
-                        : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400'
-                    }`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
+            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              {FONT_LABELS[st.font]} · {st.btnStyle} buttons · {st.bgMode} background
             </div>
           </div>
-        )}
+        </div>
+        <button
+          type="button"
+          onClick={onOpenSiteEditor}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-950 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
+        >
+          <Paintbrush className="h-3.5 w-3.5" />
+          Design Site
+        </button>
       </div>
 
       {/* Links List */}

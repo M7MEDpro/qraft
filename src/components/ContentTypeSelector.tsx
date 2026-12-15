@@ -36,7 +36,7 @@ const MORE_TYPES: { id: QrContentType; label: string; hint: string; icon: typeof
   { id: 'phone', label: 'Phone', hint: 'Tap to call', icon: Phone },
   { id: 'sms', label: 'SMS', hint: 'Pre-filled message', icon: MessageSquare },
   { id: 'location', label: 'Location', hint: 'Maps coordinates', icon: MapPin },
-  { id: 'social', label: 'Social / Pay', hint: 'Profiles & crypto', icon: AtSign },
+  { id: 'social', label: 'Social / Pay', hint: 'Profiles & payments', icon: AtSign },
 ];
 
 export function ContentTypeSelector({ value, onChange }: ContentTypeSelectorProps) {

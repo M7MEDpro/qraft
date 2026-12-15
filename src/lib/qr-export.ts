@@ -1,3 +1,7 @@
+import { strToU8, zipSync } from 'fflate';
+import type { QrStyleConfig } from '../types/qr';
+import { renderQrSvg } from './qr-renderer';
+
 function triggerDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -150,4 +154,50 @@ export async function copyPngToClipboard(
 
 export async function copySvgToClipboard(svgString: string): Promise<void> {
   await navigator.clipboard.writeText(svgString);
+}
+
+export async function downloadBatchZip(
+  items: { label: string; content: string }[],
+  style: QrStyleConfig,
+  format: 'png' | 'svg',
+  onProgress?: (pct: number) => void,
+): Promise<void> {
+  const valid = items.filter((item) => item.content.trim());
+  if (valid.length === 0) return;
+
+  const files: Record<string, Uint8Array> = {};
+  const usedNames = new Map<string, number>();
+
+  for (let i = 0; i < valid.length; i++) {
+    const item = valid[i];
+    const rendered = renderQrSvg(item.content, style);
+    if (!rendered.svg) continue;
+
+    const base = sanitizeFilename(item.label || item.content, `qr-${i + 1}`);
+    const count = usedNames.get(base) ?? 0;
+    usedNames.set(base, count + 1);
+    const uniqueBase = count === 0 ? base : `${base}-${count + 1}`;
+
+    if (format === 'svg') {
+      files[`${uniqueBase}.svg`] = strToU8(rendered.svg);
+    } else {
+      const canvas = await svgToCanvas(
+        rendered.svg,
+        style.exportSize,
+        rendered.width,
+        rendered.height,
+      );
+      const blob = await canvasToBlob(canvas, 'image/png');
+      const buf = await blob.arrayBuffer();
+      files[`${uniqueBase}.png`] = new Uint8Array(buf);
+    }
+
+    onProgress?.(Math.round(((i + 1) / valid.length) * 100));
+  }
+
+  const zipped = zipSync(files, { level: 6 });
+  const zipBytes = new Uint8Array(zipped.byteLength);
+  zipBytes.set(zipped);
+  const blob = new Blob([zipBytes.buffer], { type: 'application/zip' });
+  triggerDownload(blob, `qraft-batch-${format}.zip`);
 }

@@ -1,4 +1,10 @@
-export type StudioMode = 'studio' | 'linktree' | 'batch';
+export type StudioMode = 'studio' | 'linktree';
+
+export interface BatchLinkItem {
+  id: string;
+  url: string;
+  label: string;
+}
 
 export type QrContentType =
   | 'url'
@@ -23,9 +29,8 @@ export type SocialPlatform =
   | 'github'
   | 'telegram'
   | 'facebook'
-  | 'paypal'
-  | 'bitcoin'
-  | 'ethereum';
+  | 'instapay'
+  | 'paypal';
 
 export interface UrlPayload {
   url: string;
@@ -191,6 +196,35 @@ export interface QrStyleConfig {
 
 export type LinkTreeTheme = 'light' | 'dark' | 'stone' | 'contrast';
 
+export type LinkTreeBgMode = 'solid' | 'gradient';
+export type LinkTreePattern = 'none' | 'dots' | 'grid';
+export type LinkTreeButtonStyle = 'fill' | 'outline' | 'soft' | 'shadow';
+export type LinkTreeButtonRadius = 'sharp' | 'rounded' | 'pill';
+export type LinkTreeFont = 'sans' | 'serif' | 'display' | 'mono';
+export type LinkTreeAlign = 'center' | 'left';
+export type LinkTreeAvatarShape = 'circle' | 'rounded';
+export type LinkTreeCoverStyle = 'none' | 'accent' | 'gradient' | 'image';
+
+export interface LinkTreeStyle {
+  bgMode: LinkTreeBgMode;
+  bgColor: string;
+  bgColor2: string;
+  bgAngle: number;
+  pattern: LinkTreePattern;
+  textColor: string;
+  subtextColor: string;
+  btnStyle: LinkTreeButtonStyle;
+  btnRadius: LinkTreeButtonRadius;
+  btnColor: string;
+  btnTextColor: string;
+  btnBorderColor: string;
+  font: LinkTreeFont;
+  align: LinkTreeAlign;
+  avatarShape: LinkTreeAvatarShape;
+  coverStyle: LinkTreeCoverStyle;
+  coverImage: string;
+}
+
 export interface LinkTreeItem {
   id: string;
   title: string;
@@ -205,6 +239,7 @@ export interface LinkTreeData {
   avatarValue: string;
   theme: LinkTreeTheme;
   accent: string;
+  style: LinkTreeStyle;
   links: LinkTreeItem[];
 }
 

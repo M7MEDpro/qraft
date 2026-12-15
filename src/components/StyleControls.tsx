@@ -4,12 +4,12 @@ import {
   Check,
   ChevronRight,
   Copy,
+  Frame,
   ImagePlus,
   Palette,
   RotateCcw,
   Shapes,
   SlidersHorizontal,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import type {
@@ -618,7 +618,7 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
             className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-50/80 dark:hover:bg-zinc-900/40"
           >
             <span className="flex items-center gap-2.5 text-xs font-medium text-zinc-900 dark:text-zinc-100">
-              <Sparkles className="h-3.5 w-3.5 text-zinc-500" strokeWidth={1.8} />
+              <Frame className="h-3.5 w-3.5 text-zinc-500" strokeWidth={1.8} />
               Logo & Frame
             </span>
             <span className="flex items-center gap-2 text-xs text-zinc-500">
