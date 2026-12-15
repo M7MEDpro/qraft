@@ -1,19 +1,26 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
-  CheckCircle2,
+  ChevronDown,
   Clipboard,
   Code2,
   Download,
   ExternalLink,
+  FileDown,
   History,
+  ImageDown,
   Link2,
   QrCode,
   Smartphone,
   Trash2,
 } from 'lucide-react';
-import type { LinkTreeData, QrHistoryEntry, QrStyleConfig } from '../types/qr';
+import type {
+  ExportResolution,
+  LinkTreeData,
+  QrHistoryEntry,
+  QrStyleConfig,
+} from '../types/qr';
 import type { QrRenderResult } from '../lib/qr-renderer';
 import type { ScanVerificationResult } from '../lib/qr-verify';
 import {
@@ -36,11 +43,14 @@ interface PreviewPanelProps {
   linkTreeData: LinkTreeData;
   linkTreeUrl: string;
   onQuickFixEcc: () => void;
+  onChangeExportSize: (size: ExportResolution) => void;
   onSaveHistory: () => void;
   history: QrHistoryEntry[];
   onRestoreHistory: (entry: QrHistoryEntry) => void;
   onClearHistory: () => void;
 }
+
+const RESOLUTIONS: ExportResolution[] = [512, 1024, 2048, 4096];
 
 export function PreviewPanel({
   render,
@@ -52,6 +62,7 @@ export function PreviewPanel({
   linkTreeData,
   linkTreeUrl,
   onQuickFixEcc,
+  onChangeExportSize,
   onSaveHistory,
   history,
   onRestoreHistory,
@@ -60,6 +71,27 @@ export function PreviewPanel({
   const [previewTab, setPreviewTab] = useState<'qr' | 'page'>('qr');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [busyExport, setBusyExport] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
+        setMoreOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMoreOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [moreOpen]);
 
   const showToast = (msg: string) => {
     setFeedback(msg);
@@ -69,6 +101,7 @@ export function PreviewPanel({
   const runExport = async (fn: () => Promise<void> | void, toastMsg: string) => {
     if (!render.svg || busyExport) return;
     setBusyExport(true);
+    setMoreOpen(false);
     try {
       await fn();
       onSaveHistory();
@@ -81,11 +114,12 @@ export function PreviewPanel({
   };
 
   const activeTab = isLinkTree ? previewTab : 'qr';
+  const hasWarning = !verifying && verification && (!verification.verified || verification.lowContrast);
 
   return (
-    <aside className="space-y-4 lg:sticky lg:top-20">
-      <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[#111113]">
-        {/* Top bar inside preview card */}
+    <aside className="space-y-3 lg:sticky lg:top-20">
+      <div className="rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[#111113]">
+        {/* Minimal Card Header */}
         <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-2.5 dark:border-zinc-800">
           {isLinkTree ? (
             <div className="flex items-center rounded-md border border-zinc-200 bg-zinc-100/80 p-0.5 dark:border-zinc-800 dark:bg-zinc-900">
@@ -115,30 +149,45 @@ export function PreviewPanel({
               </button>
             </div>
           ) : (
-            <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-              Live Preview
-            </span>
+            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Preview</span>
           )}
 
-          <div className="flex items-center gap-2 font-mono text-[11px] text-zinc-500">
-            {style.bgTransparent && (
-              <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-                ALPHA PNG
+          {/* Single Clean Scannability Indicator */}
+          <div className="flex items-center gap-2 text-[11px]">
+            {verifying ? (
+              <span className="text-zinc-400">Checking...</span>
+            ) : hasWarning ? (
+              <div className="flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 font-medium text-amber-700 dark:text-amber-400">
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                  {verification.lowContrast ? 'Low contrast' : 'Check scan'}
+                </span>
+                {style.ecc !== 'H' && (
+                  <button
+                    type="button"
+                    onClick={onQuickFixEcc}
+                    className="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
+                  >
+                    Fix (ECC H)
+                  </button>
+                )}
+              </div>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-400">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                Scannable
               </span>
             )}
-            <span>
-              v{render.version || '-'} · {render.moduleCount}×{render.moduleCount} · ECC {style.ecc}
-            </span>
           </div>
         </div>
 
         {/* Preview Stage */}
         {activeTab === 'qr' ? (
           <div
-            className={`relative flex min-h-[300px] items-center justify-center p-6 sm:p-8 ${
+            className={`relative flex min-h-[296px] items-center justify-center p-7 sm:p-8 ${
               style.bgTransparent
                 ? 'checkerboard-bg'
-                : 'bg-zinc-100/70 dark:bg-zinc-950/80'
+                : 'bg-zinc-100/60 dark:bg-zinc-950/80'
             }`}
           >
             {render.error ? (
@@ -148,15 +197,21 @@ export function PreviewPanel({
               </div>
             ) : (
               <div
-                className="w-full max-w-[270px] transition-all [&>svg]:h-auto [&>svg]:w-full [&>svg]:drop-shadow-xs"
+                className="w-full max-w-[248px] [&>svg]:h-auto [&>svg]:w-full [&>svg]:drop-shadow-xs"
                 dangerouslySetInnerHTML={{ __html: render.svg }}
               />
             )}
+
+            {style.bgTransparent && !render.error && (
+              <span className="pointer-events-none absolute right-3 bottom-3 rounded-md bg-white/90 px-2 py-0.5 font-mono text-[10px] font-medium text-zinc-700 shadow-2xs backdrop-blur-xs dark:bg-zinc-900/90 dark:text-zinc-200">
+                Transparent PNG
+              </span>
+            )}
           </div>
         ) : (
-          <div className="bg-zinc-100/70 p-4 dark:bg-zinc-950/80">
-            <div className="mx-auto max-w-[340px] overflow-hidden rounded-2xl border border-zinc-300 shadow-sm dark:border-zinc-700">
-              <div className="max-h-[420px] overflow-y-auto">
+          <div className="bg-zinc-100/60 p-4 dark:bg-zinc-950/80">
+            <div className="mx-auto max-w-[320px] overflow-hidden rounded-2xl border border-zinc-300 shadow-sm dark:border-zinc-700">
+              <div className="max-h-[400px] overflow-y-auto">
                 <LinkTreeView data={linkTreeData} compact />
               </div>
             </div>
@@ -179,51 +234,14 @@ export function PreviewPanel({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
               >
                 <Link2 className="h-3.5 w-3.5" />
-                Copy Tree URL
+                Copy Link
               </button>
             </div>
           </div>
         )}
 
-        {/* Scannability Health Strip */}
-        <div className="border-t border-zinc-200 px-4 py-2.5 dark:border-zinc-800">
-          {verifying ? (
-            <div className="text-[11px] text-zinc-500">Verifying scannability...</div>
-          ) : verification?.verified && !verification.lowContrast ? (
-            <div className="flex items-center justify-between gap-2 text-[11px]">
-              <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-400">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Verified scannable
-              </span>
-              <span className="font-mono text-zinc-500">
-                {style.bgTransparent
-                  ? 'Transparent PNG ready'
-                  : `Contrast ${verification.contrastRatio.toFixed(1)}:1`}
-              </span>
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-              <span className="inline-flex items-center gap-1.5 font-medium text-amber-700 dark:text-amber-400">
-                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                {verification?.lowContrast
-                  ? `Low contrast (${verification.contrastRatio.toFixed(1)}:1) — darken foreground`
-                  : 'Scan test failed — try smaller logo or ECC H'}
-              </span>
-              {style.ecc !== 'H' && (
-                <button
-                  type="button"
-                  onClick={onQuickFixEcc}
-                  className="rounded border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
-                >
-                  Set ECC H
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Export Controls */}
-        <div className="space-y-2.5 border-t border-zinc-200 p-4 dark:border-zinc-800">
+        {/* Streamlined 4-Control Export Area */}
+        <div className="space-y-2 border-t border-zinc-200 p-4 dark:border-zinc-800">
           <button
             type="button"
             disabled={!render.svg || busyExport}
@@ -245,12 +263,10 @@ export function PreviewPanel({
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-950 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800 disabled:opacity-40 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
           >
             <Download className="h-4 w-4" />
-            <span>
-              Download PNG{style.bgTransparent ? ' (Transparent)' : ''} · {style.exportSize}px
-            </span>
+            <span>{style.bgTransparent ? 'Download Transparent PNG' : 'Download PNG'}</span>
           </button>
 
-          <div className="grid grid-cols-5 gap-1.5">
+          <div className="grid grid-cols-3 gap-1.5">
             <button
               type="button"
               disabled={!render.svg || busyExport}
@@ -261,46 +277,7 @@ export function PreviewPanel({
             >
               SVG
             </button>
-            <button
-              type="button"
-              disabled={!render.svg || busyExport}
-              onClick={() =>
-                runExport(
-                  () =>
-                    downloadWebp(
-                      render.svg,
-                      style.exportSize,
-                      render.width,
-                      render.height,
-                      exportBaseName,
-                    ),
-                  'Downloaded WebP',
-                )
-              }
-              className="rounded-lg border border-zinc-200 bg-white py-2 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:text-zinc-950 disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-zinc-50"
-            >
-              WebP
-            </button>
-            <button
-              type="button"
-              disabled={!render.svg || busyExport}
-              onClick={() =>
-                runExport(
-                  () =>
-                    downloadPdf(
-                      render.svg,
-                      style.exportSize,
-                      render.width,
-                      render.height,
-                      exportBaseName,
-                    ),
-                  'Downloaded Print PDF',
-                )
-              }
-              className="rounded-lg border border-zinc-200 bg-white py-2 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:text-zinc-950 disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-zinc-50"
-            >
-              PDF
-            </button>
+
             <button
               type="button"
               disabled={!render.svg || busyExport}
@@ -316,24 +293,109 @@ export function PreviewPanel({
                   'PNG copied to clipboard',
                 )
               }
-              title="Copy PNG image to clipboard"
-              className="flex items-center justify-center gap-1 rounded-lg border border-zinc-200 bg-white py-2 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:text-zinc-950 disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-zinc-50"
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white py-2 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:text-zinc-950 disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-zinc-50"
             >
               <Clipboard className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">PNG</span>
+              Copy PNG
             </button>
-            <button
-              type="button"
-              disabled={!render.svg || busyExport}
-              onClick={() =>
-                runExport(() => copySvgToClipboard(render.svg), 'SVG copied — paste into Figma!')
-              }
-              title="Copy SVG code (paste directly into Figma or Illustrator)"
-              className="flex items-center justify-center gap-1 rounded-lg border border-zinc-200 bg-white py-2 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:text-zinc-950 disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-zinc-50"
-            >
-              <Code2 className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">SVG</span>
-            </button>
+
+            {/* More Export Popover */}
+            <div ref={moreRef} className="relative">
+              <button
+                type="button"
+                aria-expanded={moreOpen}
+                disabled={!render.svg || busyExport}
+                onClick={() => setMoreOpen((v) => !v)}
+                className="flex w-full items-center justify-center gap-1 rounded-lg border border-zinc-200 bg-white py-2 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:text-zinc-950 disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-zinc-50"
+              >
+                <span>More</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 opacity-70 transition-transform ${
+                    moreOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {moreOpen && (
+                <div className="absolute right-0 bottom-full z-30 mb-1.5 w-60 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-lg dark:border-zinc-800 dark:bg-[#141416]">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      runExport(
+                        () => copySvgToClipboard(render.svg),
+                        'SVG copied — paste into Figma',
+                      )
+                    }
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  >
+                    <Code2 className="h-3.5 w-3.5 text-zinc-500" />
+                    Copy SVG (Figma / Illustrator)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      runExport(
+                        () =>
+                          downloadPdf(
+                            render.svg,
+                            style.exportSize,
+                            render.width,
+                            render.height,
+                            exportBaseName,
+                          ),
+                        'Downloaded Print PDF',
+                      )
+                    }
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  >
+                    <FileDown className="h-3.5 w-3.5 text-zinc-500" />
+                    Download PDF (Print)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      runExport(
+                        () =>
+                          downloadWebp(
+                            render.svg,
+                            style.exportSize,
+                            render.width,
+                            render.height,
+                            exportBaseName,
+                          ),
+                        'Downloaded WebP',
+                      )
+                    }
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  >
+                    <ImageDown className="h-3.5 w-3.5 text-zinc-500" />
+                    Download WebP
+                  </button>
+
+                  <div className="mt-1.5 border-t border-zinc-200 px-2 pt-2 pb-1 dark:border-zinc-800">
+                    <div className="mb-1.5 text-[10px] font-medium tracking-wide text-zinc-400 uppercase">
+                      PNG Resolution
+                    </div>
+                    <div className="grid grid-cols-4 gap-1">
+                      {RESOLUTIONS.map((res) => (
+                        <button
+                          key={res}
+                          type="button"
+                          onClick={() => onChangeExportSize(res)}
+                          className={`rounded-md py-1 font-mono text-[10px] font-medium transition-colors ${
+                            style.exportSize === res
+                              ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                              : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700'
+                          }`}
+                        >
+                          {res}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
           {feedback && (
@@ -345,40 +407,54 @@ export function PreviewPanel({
         </div>
       </div>
 
-      {/* Local History */}
+      {/* Collapsible Recent Exports */}
       {history.length > 0 && (
-        <div className="rounded-xl border border-zinc-200 bg-white p-3.5 dark:border-zinc-800 dark:bg-[#111113]">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+        <div className="rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[#111113]">
+          <button
+            type="button"
+            onClick={() => setHistoryOpen((v) => !v)}
+            className="flex w-full items-center justify-between px-4 py-2.5 text-xs text-zinc-600 transition-colors hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100"
+          >
+            <span className="inline-flex items-center gap-1.5 font-medium">
               <History className="h-3.5 w-3.5" />
-              Recent Exports
+              Recent exports ({history.length})
             </span>
-            <button
-              type="button"
-              onClick={onClearHistory}
-              className="inline-flex items-center gap-1 text-[11px] text-zinc-400 hover:text-red-600 dark:hover:text-red-400"
-            >
-              <Trash2 className="h-3 w-3" />
-              Clear
-            </button>
-          </div>
-          <div className="space-y-1">
-            {history.slice(0, 5).map((entry) => (
-              <button
-                key={entry.id}
-                type="button"
-                onClick={() => onRestoreHistory(entry)}
-                className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800/70"
-              >
-                <span className="truncate font-medium text-zinc-800 dark:text-zinc-200">
-                  {entry.label}
-                </span>
-                <span className="shrink-0 font-mono text-[10px] text-zinc-400 uppercase">
-                  {entry.type}
-                </span>
-              </button>
-            ))}
-          </div>
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform ${historyOpen ? 'rotate-180' : ''}`}
+            />
+          </button>
+
+          {historyOpen && (
+            <div className="border-t border-zinc-200 p-2.5 dark:border-zinc-800">
+              <div className="space-y-1">
+                {history.slice(0, 5).map((entry) => (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    onClick={() => onRestoreHistory(entry)}
+                    className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800/70"
+                  >
+                    <span className="truncate font-medium text-zinc-800 dark:text-zinc-200">
+                      {entry.label}
+                    </span>
+                    <span className="shrink-0 font-mono text-[10px] text-zinc-400 uppercase">
+                      {entry.type}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <div className="mt-2 border-t border-zinc-100 pt-2 text-right dark:border-zinc-800">
+                <button
+                  type="button"
+                  onClick={onClearHistory}
+                  className="inline-flex items-center gap-1 text-[11px] text-zinc-400 hover:text-red-600 dark:hover:text-red-400"
+                >
+                  <Trash2 className="h-3 w-3" />
+                  Clear history
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </aside>

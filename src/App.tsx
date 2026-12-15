@@ -224,25 +224,17 @@ function StudioApp() {
         onOpenScanner={() => setScannerOpen(true)}
       />
 
-      <main className="mx-auto max-w-[1320px] px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-[1080px] px-4 py-6 sm:px-6 sm:py-8">
         {mode === 'batch' ? (
           <BatchGenerator style={style} />
         ) : (
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
             {/* Left Column: Content + Customization */}
-            <div className="space-y-5 lg:col-span-7">
+            <div className="space-y-4 lg:col-span-7">
               {/* Content Card */}
               <section className="rounded-xl border border-zinc-200 bg-white p-4 sm:p-5 dark:border-zinc-800 dark:bg-[#111113]">
                 {mode === 'studio' && (
                   <div className="mb-4">
-                    <div className="mb-2 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-                        Content Type
-                      </span>
-                      <span className="text-[11px] text-zinc-400">
-                        100% free · client-side · no tracking
-                      </span>
-                    </div>
                     <ContentTypeSelector
                       value={contentType}
                       onChange={handleContentTypeChange}
@@ -292,6 +284,7 @@ function StudioApp() {
                 linkTreeData={linkTreeData}
                 linkTreeUrl={linkTreeUrl}
                 onQuickFixEcc={() => handleStylePatch({ ecc: 'H' })}
+                onChangeExportSize={(exportSize) => handleStylePatch({ exportSize })}
                 onSaveHistory={handleSaveHistory}
                 history={history}
                 onRestoreHistory={handleRestoreHistory}
@@ -303,6 +296,10 @@ function StudioApp() {
             </div>
           </div>
         )}
+
+        <footer className="mt-12 text-center text-[11px] text-zinc-400 dark:text-zinc-600">
+          Qraft — Free, client-side QR & Link Tree studio. No tracking.
+        </footer>
       </main>
 
       <QrScannerModal

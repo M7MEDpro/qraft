@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import type { ContentState, QrContentType, SocialPlatform } from '../types/qr';
 
 interface ContentFormProps {
@@ -7,7 +9,7 @@ interface ContentFormProps {
 }
 
 const inputCls =
-  'w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-zinc-950 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50 dark:placeholder:text-zinc-500 dark:focus:border-zinc-400';
+  'w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-zinc-950 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50 dark:placeholder:text-zinc-500 dark:focus:border-zinc-400';
 
 const labelCls = 'mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-400';
 
@@ -26,24 +28,23 @@ const SOCIAL_PLATFORMS: { id: SocialPlatform; label: string; placeholder: string
 ];
 
 export function ContentForm({ type, content, onChange }: ContentFormProps) {
+  const [showMoreVcard, setShowMoreVcard] = useState(false);
+
   switch (type) {
     case 'url':
       return (
         <div>
           <label className={labelCls} htmlFor="qr-url">
-            Destination URL
+            Link or Website
           </label>
           <input
             id="qr-url"
             type="url"
             className={inputCls}
-            placeholder="https://yourwebsite.com/event"
+            placeholder="https://yourwebsite.com"
             value={content.url.url}
             onChange={(e) => onChange('url', { url: e.target.value })}
           />
-          <p className="mt-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-            Works for websites, Google Forms, digital menus, registration links, and social profiles.
-          </p>
         </div>
       );
 
@@ -55,9 +56,9 @@ export function ContentForm({ type, content, onChange }: ContentFormProps) {
           </label>
           <textarea
             id="qr-text"
-            rows={4}
+            rows={3}
             className={inputCls}
-            placeholder="Enter text, promo code, instructions, or custom URI..."
+            placeholder="Enter text, promo code, or note..."
             value={content.text.text}
             onChange={(e) => onChange('text', { text: e.target.value })}
           />
@@ -95,7 +96,7 @@ export function ContentForm({ type, content, onChange }: ContentFormProps) {
               >
                 <option value="WPA">WPA / WPA2 / WPA3</option>
                 <option value="WEP">WEP</option>
-                <option value="nopass">None (Open Network)</option>
+                <option value="nopass">None (Open)</option>
               </select>
             </div>
           </div>
@@ -123,7 +124,7 @@ export function ContentForm({ type, content, onChange }: ContentFormProps) {
               onChange={(e) => onChange('wifi', { hidden: e.target.checked })}
               className="h-3.5 w-3.5 rounded border-zinc-300 accent-zinc-950 dark:accent-zinc-100"
             />
-            Hidden network (SSID not broadcast)
+            Hidden network
           </label>
         </div>
       );
@@ -162,35 +163,6 @@ export function ContentForm({ type, content, onChange }: ContentFormProps) {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className={labelCls} htmlFor="vc-org">
-                Organization / Company
-              </label>
-              <input
-                id="vc-org"
-                type="text"
-                className={inputCls}
-                placeholder="Studio Co."
-                value={content.vcard.organization}
-                onChange={(e) => onChange('vcard', { organization: e.target.value })}
-              />
-            </div>
-            <div>
-              <label className={labelCls} htmlFor="vc-title">
-                Role / Title
-              </label>
-              <input
-                id="vc-title"
-                type="text"
-                className={inputCls}
-                placeholder="Design Lead"
-                value={content.vcard.title}
-                onChange={(e) => onChange('vcard', { title: e.target.value })}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
               <label className={labelCls} htmlFor="vc-mobile">
                 Mobile Phone
               </label>
@@ -218,43 +190,87 @@ export function ContentForm({ type, content, onChange }: ContentFormProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className={labelCls} htmlFor="vc-web">
-                Website
-              </label>
-              <input
-                id="vc-web"
-                type="url"
-                className={inputCls}
-                placeholder="https://example.com"
-                value={content.vcard.website}
-                onChange={(e) => onChange('vcard', { website: e.target.value })}
-              />
-            </div>
-            <div>
-              <label className={labelCls} htmlFor="vc-city">
-                City & Country
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  id="vc-city"
-                  type="text"
-                  className={inputCls}
-                  placeholder="Cairo"
-                  value={content.vcard.city}
-                  onChange={(e) => onChange('vcard', { city: e.target.value })}
-                />
-                <input
-                  type="text"
-                  className={inputCls}
-                  placeholder="Egypt"
-                  value={content.vcard.country}
-                  onChange={(e) => onChange('vcard', { country: e.target.value })}
-                />
+          <button
+            type="button"
+            onClick={() => setShowMoreVcard((v) => !v)}
+            className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+          >
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform ${showMoreVcard ? 'rotate-180' : ''}`}
+            />
+            {showMoreVcard ? 'Hide extra details' : 'More contact details (company, website, city)'}
+          </button>
+
+          {showMoreVcard && (
+            <div className="space-y-3 border-t border-zinc-200 pt-3 dark:border-zinc-800">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className={labelCls} htmlFor="vc-org">
+                    Organization / Company
+                  </label>
+                  <input
+                    id="vc-org"
+                    type="text"
+                    className={inputCls}
+                    placeholder="Studio Co."
+                    value={content.vcard.organization}
+                    onChange={(e) => onChange('vcard', { organization: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls} htmlFor="vc-title">
+                    Role / Title
+                  </label>
+                  <input
+                    id="vc-title"
+                    type="text"
+                    className={inputCls}
+                    placeholder="Design Lead"
+                    value={content.vcard.title}
+                    onChange={(e) => onChange('vcard', { title: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className={labelCls} htmlFor="vc-web">
+                    Website
+                  </label>
+                  <input
+                    id="vc-web"
+                    type="url"
+                    className={inputCls}
+                    placeholder="https://example.com"
+                    value={content.vcard.website}
+                    onChange={(e) => onChange('vcard', { website: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls} htmlFor="vc-city">
+                    City & Country
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      id="vc-city"
+                      type="text"
+                      className={inputCls}
+                      placeholder="Cairo"
+                      value={content.vcard.city}
+                      onChange={(e) => onChange('vcard', { city: e.target.value })}
+                    />
+                    <input
+                      type="text"
+                      className={inputCls}
+                      placeholder="Egypt"
+                      value={content.vcard.country}
+                      onChange={(e) => onChange('vcard', { country: e.target.value })}
+                    />
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
       );
 
@@ -278,9 +294,9 @@ export function ContentForm({ type, content, onChange }: ContentFormProps) {
             <label className={labelCls} htmlFor="wa-msg">
               Pre-filled Message (optional)
             </label>
-            <textarea
+            <input
               id="wa-msg"
-              rows={2}
+              type="text"
               className={inputCls}
               placeholder="Hi! I scanned your QR code..."
               value={content.whatsapp.message}
@@ -315,7 +331,7 @@ export function ContentForm({ type, content, onChange }: ContentFormProps) {
                 id="ev-loc"
                 type="text"
                 className={inputCls}
-                placeholder="Main Auditorium, Hall B"
+                placeholder="Main Auditorium"
                 value={content.event.location}
                 onChange={(e) => onChange('event', { location: e.target.value })}
               />
@@ -349,25 +365,27 @@ export function ContentForm({ type, content, onChange }: ContentFormProps) {
             </div>
           </div>
 
-          <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
-            <input
-              type="checkbox"
-              checked={content.event.allDay}
-              onChange={(e) => onChange('event', { allDay: e.target.checked })}
-              className="h-3.5 w-3.5 rounded border-zinc-300 accent-zinc-950 dark:accent-zinc-100"
-            />
-            All-day event
-          </label>
+          <div className="flex items-center justify-between gap-3">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
+              <input
+                type="checkbox"
+                checked={content.event.allDay}
+                onChange={(e) => onChange('event', { allDay: e.target.checked })}
+                className="h-3.5 w-3.5 rounded border-zinc-300 accent-zinc-950 dark:accent-zinc-100"
+              />
+              All-day event
+            </label>
+          </div>
 
           <div>
             <label className={labelCls} htmlFor="ev-desc">
               Description (optional)
             </label>
-            <textarea
+            <input
               id="ev-desc"
-              rows={2}
+              type="text"
               className={inputCls}
-              placeholder="Doors open at 9:30 AM. Bring your ticket QR."
+              placeholder="Doors open at 9:30 AM"
               value={content.event.description}
               onChange={(e) => onChange('event', { description: e.target.value })}
             />
@@ -408,7 +426,7 @@ export function ContentForm({ type, content, onChange }: ContentFormProps) {
           </div>
           <div>
             <label className={labelCls} htmlFor="em-body">
-              Message Body (optional)
+              Message (optional)
             </label>
             <textarea
               id="em-body"
@@ -459,9 +477,9 @@ export function ContentForm({ type, content, onChange }: ContentFormProps) {
             <label className={labelCls} htmlFor="sms-msg">
               Message
             </label>
-            <textarea
+            <input
               id="sms-msg"
-              rows={2}
+              type="text"
               className={inputCls}
               placeholder="Pre-filled SMS text..."
               value={content.sms.message}
@@ -529,7 +547,7 @@ export function ContentForm({ type, content, onChange }: ContentFormProps) {
                   onChange('location', { format: e.target.value as 'maps' | 'geo' })
                 }
               >
-                <option value="maps">Google Maps URL (Best iOS + Android)</option>
+                <option value="maps">Google Maps URL</option>
                 <option value="geo">Native geo: URI</option>
               </select>
             </div>

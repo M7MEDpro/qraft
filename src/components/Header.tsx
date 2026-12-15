@@ -24,7 +24,7 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-30 h-14 border-b border-zinc-200/90 bg-white/95 backdrop-blur-sm dark:border-zinc-800 dark:bg-[#09090B]/95">
-      <div className="mx-auto flex h-full max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-6">
+      <div className="mx-auto flex h-full max-w-[1080px] items-center justify-between gap-3 px-4 sm:px-6">
         {/* Brand */}
         <a
           href="/"

@@ -1,4 +1,5 @@
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from 'lucide-react';
 import type { LinkTreeData, LinkTreeTheme } from '../types/qr';
 import { VECTOR_ICONS } from '../lib/icon-registry';
 
@@ -21,6 +22,8 @@ const THEMES: { id: LinkTreeTheme; label: string }[] = [
 ];
 
 export function LinkTreeBuilder({ data, onChange, generatedUrl }: LinkTreeBuilderProps) {
+  const [showAppearance, setShowAppearance] = useState(false);
+
   const updateField = <K extends keyof LinkTreeData>(key: K, val: LinkTreeData[K]) => {
     onChange({ ...data, [key]: val });
   };
@@ -55,146 +58,179 @@ export function LinkTreeBuilder({ data, onChange, generatedUrl }: LinkTreeBuilde
   const urlLen = generatedUrl.length;
   const densityLabel =
     urlLen < 320
-      ? { text: 'Compact · Fast scan', cls: 'text-emerald-600 dark:text-emerald-400' }
+      ? { text: 'Fast scan', cls: 'text-emerald-600 dark:text-emerald-400' }
       : urlLen < 650
-        ? { text: 'Medium density · Good scan', cls: 'text-zinc-600 dark:text-zinc-400' }
-        : { text: 'Dense QR · Consider shorter URLs', cls: 'text-amber-600 dark:text-amber-400' };
+        ? { text: 'Good scan', cls: 'text-zinc-500 dark:text-zinc-400' }
+        : { text: 'Dense QR', cls: 'text-amber-600 dark:text-amber-400' };
+
+  const themeName = THEMES.find((t) => t.id === data.theme)?.label ?? 'Light';
+  const avatarSummary =
+    data.avatarMode === 'initials'
+      ? 'Initials'
+      : data.avatarMode === 'icon'
+        ? 'Icon'
+        : 'Image';
 
   return (
-    <div className="space-y-5">
-      {/* Info banner */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-xs dark:border-zinc-800 dark:bg-zinc-900/60">
-        <span className="text-zinc-600 dark:text-zinc-300">
-          Zero-backend Link Tree — your page is compressed right into the QR URL and works permanently for free.
+    <div className="space-y-4">
+      {/* Compact Header */}
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+          Link Tree
         </span>
         <span className={`font-mono text-[11px] font-medium ${densityLabel.cls}`}>
           {urlLen} chars · {densityLabel.text}
         </span>
       </div>
 
-      {/* Profile Section */}
-      <div className="space-y-3">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label className={labelCls} htmlFor="lt-name">
-              Display Name / Title
-            </label>
-            <input
-              id="lt-name"
-              type="text"
-              className={inputCls}
-              placeholder="Your Name, Brand, or Event"
-              value={data.name}
-              onChange={(e) => updateField('name', e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelCls} htmlFor="lt-bio">
-              Short Bio / Subtitle
-            </label>
-            <input
-              id="lt-bio"
-              type="text"
-              className={inputCls}
-              placeholder="Role, location, or tagline"
-              value={data.bio}
-              onChange={(e) => updateField('bio', e.target.value)}
-            />
-          </div>
+      {/* Essential Profile Fields */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label className={labelCls} htmlFor="lt-name">
+            Display Name
+          </label>
+          <input
+            id="lt-name"
+            type="text"
+            className={inputCls}
+            placeholder="Your Name, Brand, or Event"
+            value={data.name}
+            onChange={(e) => updateField('name', e.target.value)}
+          />
         </div>
+        <div>
+          <label className={labelCls} htmlFor="lt-bio">
+            Short Bio
+          </label>
+          <input
+            id="lt-bio"
+            type="text"
+            className={inputCls}
+            placeholder="Role, location, or tagline"
+            value={data.bio}
+            onChange={(e) => updateField('bio', e.target.value)}
+          />
+        </div>
+      </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div>
-            <label className={labelCls}>Avatar Style</label>
-            <select
-              className={inputCls}
-              value={data.avatarMode}
-              onChange={(e) =>
-                updateField('avatarMode', e.target.value as LinkTreeData['avatarMode'])
-              }
-            >
-              <option value="initials">Initials</option>
-              <option value="icon">Icon</option>
-              <option value="image">Image URL</option>
-            </select>
-          </div>
+      {/* Collapsible Page Appearance */}
+      <div className="rounded-lg border border-zinc-200 dark:border-zinc-800">
+        <button
+          type="button"
+          onClick={() => setShowAppearance((v) => !v)}
+          className="flex w-full items-center justify-between px-3 py-2.5 text-left text-xs transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/50"
+        >
+          <span className="font-medium text-zinc-800 dark:text-zinc-200">Page appearance</span>
+          <span className="flex items-center gap-2 text-zinc-500">
+            <span className="flex items-center gap-1.5 text-[11px]">
+              <span
+                className="h-2.5 w-2.5 rounded-full border border-black/15"
+                style={{ backgroundColor: data.accent || '#18181B' }}
+              />
+              {themeName} · {avatarSummary}
+            </span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform ${showAppearance ? 'rotate-180' : ''}`}
+            />
+          </span>
+        </button>
 
-          <div>
-            <label className={labelCls}>
-              {data.avatarMode === 'initials'
-                ? 'Initials (1–2 chars)'
-                : data.avatarMode === 'icon'
-                  ? 'Avatar Icon'
-                  : 'Avatar Image URL'}
-            </label>
-            {data.avatarMode === 'icon' ? (
-              <select
-                className={inputCls}
-                value={data.avatarValue || 'link'}
-                onChange={(e) => updateField('avatarValue', e.target.value)}
-              >
-                {VECTOR_ICONS.map((ic) => (
-                  <option key={ic.id} value={ic.id}>
-                    {ic.label}
-                  </option>
+        {showAppearance && (
+          <div className="space-y-3 border-t border-zinc-200 p-3 dark:border-zinc-800">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label className={labelCls}>Avatar Style</label>
+                <select
+                  className={inputCls}
+                  value={data.avatarMode}
+                  onChange={(e) =>
+                    updateField('avatarMode', e.target.value as LinkTreeData['avatarMode'])
+                  }
+                >
+                  <option value="initials">Initials</option>
+                  <option value="icon">Icon</option>
+                  <option value="image">Image URL</option>
+                </select>
+              </div>
+
+              <div>
+                <label className={labelCls}>
+                  {data.avatarMode === 'initials'
+                    ? 'Initials (1–2 chars)'
+                    : data.avatarMode === 'icon'
+                      ? 'Avatar Icon'
+                      : 'Avatar Image URL'}
+                </label>
+                {data.avatarMode === 'icon' ? (
+                  <select
+                    className={inputCls}
+                    value={data.avatarValue || 'link'}
+                    onChange={(e) => updateField('avatarValue', e.target.value)}
+                  >
+                    {VECTOR_ICONS.map((ic) => (
+                      <option key={ic.id} value={ic.id}>
+                        {ic.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type={data.avatarMode === 'image' ? 'url' : 'text'}
+                    maxLength={data.avatarMode === 'initials' ? 2 : 240}
+                    className={inputCls}
+                    placeholder={data.avatarMode === 'initials' ? 'AM' : 'https://.../avatar.png'}
+                    value={data.avatarValue}
+                    onChange={(e) => updateField('avatarValue', e.target.value)}
+                  />
+                )}
+              </div>
+
+              <div>
+                <label className={labelCls}>Accent Color</label>
+                <div className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 dark:border-zinc-800 dark:bg-zinc-950">
+                  <input
+                    type="color"
+                    value={/^#[0-9a-fA-F]{6}$/.test(data.accent) ? data.accent : '#18181B'}
+                    onChange={(e) => updateField('accent', e.target.value.toUpperCase())}
+                    className="h-6 w-6 cursor-pointer rounded border-0 bg-transparent p-0"
+                  />
+                  <input
+                    type="text"
+                    maxLength={7}
+                    value={data.accent}
+                    onChange={(e) => updateField('accent', e.target.value)}
+                    className="w-full bg-transparent font-mono text-xs uppercase focus:outline-none dark:text-zinc-100"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <span className={labelCls}>Page Theme</span>
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                {THEMES.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => updateField('theme', t.id)}
+                    className={`rounded-lg border py-1.5 text-xs font-medium transition-colors ${
+                      data.theme === t.id
+                        ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                        : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
                 ))}
-              </select>
-            ) : (
-              <input
-                type={data.avatarMode === 'image' ? 'url' : 'text'}
-                maxLength={data.avatarMode === 'initials' ? 2 : 240}
-                className={inputCls}
-                placeholder={data.avatarMode === 'initials' ? 'AM' : 'https://.../avatar.png'}
-                value={data.avatarValue}
-                onChange={(e) => updateField('avatarValue', e.target.value)}
-              />
-            )}
-          </div>
-
-          <div>
-            <label className={labelCls}>Accent Color</label>
-            <div className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 dark:border-zinc-800 dark:bg-zinc-950">
-              <input
-                type="color"
-                value={/^#[0-9a-fA-F]{6}$/.test(data.accent) ? data.accent : '#18181B'}
-                onChange={(e) => updateField('accent', e.target.value.toUpperCase())}
-                className="h-6 w-6 cursor-pointer rounded border-0 bg-transparent p-0"
-              />
-              <input
-                type="text"
-                maxLength={7}
-                value={data.accent}
-                onChange={(e) => updateField('accent', e.target.value)}
-                className="w-full bg-transparent font-mono text-xs uppercase focus:outline-none dark:text-zinc-100"
-              />
+              </div>
             </div>
           </div>
-        </div>
-
-        <div>
-          <span className={labelCls}>Page Theme</span>
-          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-            {THEMES.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => updateField('theme', t.id)}
-                className={`rounded-lg border py-1.5 text-xs font-medium transition-colors ${
-                  data.theme === t.id
-                    ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
-                    : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        )}
       </div>
 
       {/* Links List */}
       <div className="border-t border-zinc-200 pt-4 dark:border-zinc-800">
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-2.5 flex items-center justify-between">
           <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
             Links ({data.links.length})
           </span>
@@ -208,11 +244,11 @@ export function LinkTreeBuilder({ data, onChange, generatedUrl }: LinkTreeBuilde
           </button>
         </div>
 
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {data.links.map((item, idx) => (
             <div
               key={item.id}
-              className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-900/40"
+              className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-2.5 dark:border-zinc-800 dark:bg-zinc-900/40"
             >
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
                 <div className="sm:col-span-3">
@@ -238,7 +274,7 @@ export function LinkTreeBuilder({ data, onChange, generatedUrl }: LinkTreeBuilde
                     className="w-full rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs focus:border-zinc-950 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950"
                   />
                 </div>
-                <div className="sm:col-span-5 flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 sm:col-span-5">
                   <input
                     type="url"
                     placeholder="https://..."
