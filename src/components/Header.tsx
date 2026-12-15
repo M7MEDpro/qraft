@@ -18,8 +18,8 @@ export function Header({
 }: HeaderProps) {
   const modes: { id: StudioMode; label: string; icon: typeof QrCode }[] = [
     { id: 'studio', label: 'QR Studio', icon: QrCode },
-    { id: 'linktree', label: 'Link Tree', icon: Link2 },
     { id: 'batch', label: 'Batch', icon: Layers },
+    { id: 'linktree', label: 'Link Tree', icon: Link2 },
   ];
 
   return (
