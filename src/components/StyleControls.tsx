@@ -256,13 +256,13 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
               key={p.id}
               type="button"
               onClick={() => onChange(p.patch)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50/80 px-2.5 py-1 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:bg-white hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-zinc-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50/80 px-2.5 py-1 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:bg-white hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-50"
             >
               {p.transparent ? (
                 <span className="checkerboard-bg h-2.5 w-2.5 rounded-full border border-zinc-300 dark:border-zinc-600" />
               ) : (
                 <span
-                  className="h-2.5 w-2.5 rounded-full border border-black/15"
+                  className="h-2.5 w-2.5 rounded-full border border-black/15 dark:border-white/35"
                   style={{ backgroundColor: p.swatch }}
                 />
               )}
