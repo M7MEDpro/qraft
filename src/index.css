@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  * {
+    border-color: #E4E4E7;
+  }
+
+  .dark * {
+    border-color: #27272A;
+  }
+}
+
+/* Crisp transparency checkerboard for QR preview stage */
+.checkerboard-bg {
+  background-color: #FFFFFF;
+  background-image:
+    linear-gradient(45deg, #E4E4E7 25%, transparent 25%),
+    linear-gradient(-45deg, #E4E4E7 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #E4E4E7 75%),
+    linear-gradient(-45deg, transparent 75%, #E4E4E7 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+}
+
+.dark .checkerboard-bg {
+  background-color: #D4D4D8;
+  background-image:
+    linear-gradient(45deg, #A1A1AA 25%, transparent 25%),
+    linear-gradient(-45deg, #A1A1AA 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #A1A1AA 75%),
+    linear-gradient(-45deg, transparent 75%, #A1A1AA 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+}
+
+/* Clean custom range sliders */
+input[type='range'] {
+  accent-color: #18181B;
+}
+
+.dark input[type='range'] {
+  accent-color: #FAFAFA;
+}

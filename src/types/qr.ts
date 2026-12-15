@@ -1,0 +1,218 @@
+export type StudioMode = 'studio' | 'linktree' | 'batch';
+
+export type QrContentType =
+  | 'url'
+  | 'linktree'
+  | 'wifi'
+  | 'vcard'
+  | 'whatsapp'
+  | 'event'
+  | 'text'
+  | 'email'
+  | 'phone'
+  | 'sms'
+  | 'location'
+  | 'social';
+
+export type SocialPlatform =
+  | 'instagram'
+  | 'x'
+  | 'linkedin'
+  | 'youtube'
+  | 'tiktok'
+  | 'github'
+  | 'telegram'
+  | 'facebook'
+  | 'paypal'
+  | 'bitcoin'
+  | 'ethereum';
+
+export interface UrlPayload {
+  url: string;
+}
+
+export interface TextPayload {
+  text: string;
+}
+
+export interface WifiPayload {
+  ssid: string;
+  password: string;
+  encryption: 'WPA' | 'WEP' | 'nopass';
+  hidden: boolean;
+}
+
+export interface VCardPayload {
+  firstName: string;
+  lastName: string;
+  organization: string;
+  title: string;
+  phone: string;
+  mobile: string;
+  email: string;
+  website: string;
+  street: string;
+  city: string;
+  country: string;
+  note: string;
+}
+
+export interface WhatsappPayload {
+  phone: string;
+  message: string;
+}
+
+export interface EventPayload {
+  title: string;
+  location: string;
+  start: string;
+  end: string;
+  allDay: boolean;
+  description: string;
+}
+
+export interface EmailPayload {
+  to: string;
+  subject: string;
+  body: string;
+}
+
+export interface PhonePayload {
+  phone: string;
+}
+
+export interface SmsPayload {
+  phone: string;
+  message: string;
+}
+
+export interface LocationPayload {
+  lat: string;
+  lng: string;
+  label: string;
+  format: 'maps' | 'geo';
+}
+
+export interface SocialPayload {
+  platform: SocialPlatform;
+  handle: string;
+  amount: string;
+}
+
+export interface ContentState {
+  url: UrlPayload;
+  text: TextPayload;
+  wifi: WifiPayload;
+  vcard: VCardPayload;
+  whatsapp: WhatsappPayload;
+  event: EventPayload;
+  email: EmailPayload;
+  phone: PhonePayload;
+  sms: SmsPayload;
+  location: LocationPayload;
+  social: SocialPayload;
+}
+
+export type DotStyle =
+  | 'square'
+  | 'rounded'
+  | 'dots'
+  | 'classy'
+  | 'classy-rounded'
+  | 'diamond';
+
+export type EyeOuterStyle =
+  | 'square'
+  | 'rounded'
+  | 'extra-rounded'
+  | 'circle'
+  | 'leaf';
+
+export type EyeInnerStyle = 'square' | 'rounded' | 'circle' | 'diamond';
+
+export type ForegroundMode = 'solid' | 'linear' | 'radial';
+
+export type LogoType = 'none' | 'upload' | 'icon' | 'text';
+
+export type LogoShape = 'clear' | 'circle' | 'rounded' | 'none';
+
+export type FrameStyle =
+  | 'none'
+  | 'bottom-bar'
+  | 'top-bar'
+  | 'outline'
+  | 'pill'
+  | 'card';
+
+export type ErrorCorrectionLevel = 'L' | 'M' | 'Q' | 'H';
+
+export type ExportResolution = 512 | 1024 | 2048 | 4096;
+
+export interface QrStyleConfig {
+  // Colors
+  fgColor: string;
+  fgMode: ForegroundMode;
+  fgGradientColor2: string;
+  fgGradientAngle: number;
+  bgColor: string;
+  bgTransparent: boolean;
+  customEyeColors: boolean;
+  eyeOuterColor: string;
+  eyeInnerColor: string;
+
+  // Shape
+  dotStyle: DotStyle;
+  eyeOuterStyle: EyeOuterStyle;
+  eyeInnerStyle: EyeInnerStyle;
+  margin: number;
+
+  // Logo
+  logoType: LogoType;
+  logoImage: string;
+  logoIcon: string;
+  logoText: string;
+  logoSize: number; // 0.14 - 0.32
+  logoPadding: number; // 0 - 12
+  logoShape: LogoShape;
+  logoColor: string;
+
+  // Frame
+  frameStyle: FrameStyle;
+  frameLabel: string;
+  frameColor: string;
+  frameTextColor: string;
+
+  // Technical
+  ecc: ErrorCorrectionLevel;
+  minVersion: number; // 0 = auto, 1-40
+  maskPattern: number; // -1 = auto, 0-7
+  exportSize: ExportResolution;
+}
+
+export type LinkTreeTheme = 'light' | 'dark' | 'stone' | 'contrast';
+
+export interface LinkTreeItem {
+  id: string;
+  title: string;
+  url: string;
+  icon: string;
+}
+
+export interface LinkTreeData {
+  name: string;
+  bio: string;
+  avatarMode: 'initials' | 'icon' | 'image';
+  avatarValue: string;
+  theme: LinkTreeTheme;
+  accent: string;
+  links: LinkTreeItem[];
+}
+
+export interface QrHistoryEntry {
+  id: string;
+  timestamp: number;
+  type: QrContentType;
+  label: string;
+  payload: string;
+  style: Omit<QrStyleConfig, 'logoImage'> & { logoImage?: string };
+}
