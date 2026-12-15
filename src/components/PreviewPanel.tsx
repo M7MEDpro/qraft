@@ -46,6 +46,7 @@ interface PreviewPanelProps {
   linkTreeUrl: string;
   onOpenSiteEditor?: () => void;
   batchCount?: number;
+  batchTotalCount?: number;
   activeBatchPosition?: number;
   onDownloadBatch?: (format: 'png' | 'svg') => Promise<void>;
   batchProgress?: number | null;
@@ -70,6 +71,7 @@ export function PreviewPanel({
   linkTreeUrl,
   onOpenSiteEditor,
   batchCount = 0,
+  batchTotalCount = 0,
   activeBatchPosition = 1,
   onDownloadBatch,
   batchProgress = null,
@@ -142,7 +144,7 @@ export function PreviewPanel({
                 className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
                   activeTab === 'qr'
                     ? 'bg-white text-zinc-950 shadow-2xs dark:bg-zinc-800 dark:text-zinc-50'
-                    : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400'
+                    : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
                 }`}
               >
                 <QrCode className="h-3.5 w-3.5" />
@@ -154,7 +156,7 @@ export function PreviewPanel({
                 className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
                   activeTab === 'page'
                     ? 'bg-white text-zinc-950 shadow-2xs dark:bg-zinc-800 dark:text-zinc-50'
-                    : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400'
+                    : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
                 }`}
               >
                 <Smartphone className="h-3.5 w-3.5" />
@@ -163,7 +165,9 @@ export function PreviewPanel({
             </div>
           ) : (
             <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-              {isBatchActive ? `Preview · #${activeBatchPosition} of ${batchCount}` : 'Preview'}
+              {isBatchActive
+                ? `Preview · #${activeBatchPosition} of ${batchTotalCount || batchCount}`
+                : 'Preview'}
             </span>
           )}
 
@@ -289,7 +293,7 @@ export function PreviewPanel({
                 <Download className="h-4 w-4" />
                 <span>
                   {isBatchActive
-                    ? `Download ${batchCount} ${style.bgTransparent ? 'Transparent ' : ''}PNGs (.zip)`
+                    ? `Download ${batchCount} ${style.bgTransparent ? 'Transparent ' : ''}PNG${batchCount === 1 ? '' : 's'} (.zip)`
                     : style.bgTransparent
                       ? 'Download Transparent PNG'
                       : 'Download PNG'}
@@ -314,7 +318,7 @@ export function PreviewPanel({
               }}
               className="rounded-lg border border-zinc-200 bg-white py-2 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:text-zinc-950 disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-zinc-50"
             >
-              {isBatchActive ? `${batchCount} SVGs` : 'SVG'}
+              {isBatchActive ? `${batchCount} SVG${batchCount === 1 ? '' : 's'}` : 'SVG'}
             </button>
 
             <button

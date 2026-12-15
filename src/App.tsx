@@ -356,6 +356,7 @@ function StudioApp() {
               linkTreeUrl={linkTreeUrl}
               onOpenSiteEditor={() => setSiteEditorOpen(true)}
               batchCount={isInlineBatch ? filledBatchItems.length : 0}
+              batchTotalCount={isInlineBatch ? batchItems.length : 0}
               activeBatchPosition={activeBatchIndex + 1}
               onDownloadBatch={isInlineBatch ? handleDownloadBatch : undefined}
               batchProgress={batchProgress}

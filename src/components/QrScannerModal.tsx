@@ -68,6 +68,9 @@ export function QrScannerModal({ open, onClose, onLoadIntoStudio }: QrScannerMod
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Scan and verify QR image"
         className="w-full max-w-md rounded-xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-[#111113]"
         onClick={(e) => e.stopPropagation()}
       >

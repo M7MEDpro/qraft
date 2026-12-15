@@ -152,11 +152,12 @@ export function LinkTreeSiteEditor({
           <div className="flex items-center rounded-lg border border-zinc-200 bg-zinc-100 p-0.5 dark:border-zinc-800 dark:bg-zinc-900">
             <button
               type="button"
+              aria-label="Mobile preview"
               onClick={() => setViewport('mobile')}
               className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                 viewport === 'mobile'
                   ? 'bg-white text-zinc-950 shadow-2xs dark:bg-zinc-800 dark:text-zinc-50'
-                  : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400'
+                  : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
               }`}
             >
               <Smartphone className="h-3.5 w-3.5" />
@@ -164,11 +165,12 @@ export function LinkTreeSiteEditor({
             </button>
             <button
               type="button"
+              aria-label="Desktop preview"
               onClick={() => setViewport('desktop')}
               className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                 viewport === 'desktop'
                   ? 'bg-white text-zinc-950 shadow-2xs dark:bg-zinc-800 dark:text-zinc-50'
-                  : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400'
+                  : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
               }`}
             >
               <Monitor className="h-3.5 w-3.5" />
@@ -221,7 +223,7 @@ export function LinkTreeSiteEditor({
         {/* Left Vertical Icon Rail */}
         <nav
           aria-label="Site design tools"
-          className="flex shrink-0 flex-row gap-1 overflow-x-auto border-b border-zinc-200 bg-white p-2 md:w-[72px] md:flex-col md:border-r md:border-b-0 dark:border-zinc-800 dark:bg-[#111113]"
+          className="flex shrink-0 flex-row gap-1 overflow-x-auto border-b border-zinc-200 bg-white p-2 [scrollbar-width:none] md:w-[84px] md:flex-col md:border-r md:border-b-0 [&::-webkit-scrollbar]:hidden dark:border-zinc-800 dark:bg-[#111113]"
         >
           {tools.map((t) => {
             const Icon = t.icon;

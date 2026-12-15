@@ -259,7 +259,7 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
               className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50/80 px-2.5 py-1 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:bg-white hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-50"
             >
               {p.transparent ? (
-                <span className="checkerboard-bg h-2.5 w-2.5 rounded-full border border-zinc-300 dark:border-zinc-600" />
+                <span className="checkerboard-bg h-2.5 w-2.5 rounded-full border border-zinc-400 dark:border-zinc-500" />
               ) : (
                 <span
                   className="h-2.5 w-2.5 rounded-full border border-black/15 dark:border-white/35"
@@ -880,7 +880,7 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
                             key={chip}
                             type="button"
                             onClick={() => onChange({ frameLabel: chip })}
-                            className="rounded border border-zinc-200 bg-white px-2 py-0.5 text-[11px] font-medium text-zinc-600 hover:border-zinc-400 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400"
+                            className="rounded border border-zinc-200 bg-white px-2 py-0.5 text-[11px] font-medium text-zinc-600 hover:border-zinc-400 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-600 dark:hover:text-zinc-100"
                           >
                             {chip}
                           </button>
