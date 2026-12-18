@@ -139,7 +139,13 @@ export type ForegroundMode = 'solid' | 'linear' | 'radial';
 
 export type LogoType = 'none' | 'upload' | 'icon' | 'text';
 
-export type LogoShape = 'clear' | 'circle' | 'rounded' | 'none';
+export type LogoShape = 'silhouette' | 'clear' | 'circle' | 'rounded' | 'none';
+
+export interface LogoAlphaMask {
+  size: number;
+  bits: string;
+  hasTransparency: boolean;
+}
 
 export type FrameStyle =
   | 'none'
@@ -174,6 +180,7 @@ export interface QrStyleConfig {
   // Logo
   logoType: LogoType;
   logoImage: string;
+  logoAlphaMask?: LogoAlphaMask | null;
   logoIcon: string;
   logoText: string;
   logoSize: number; // 0.14 - 0.32

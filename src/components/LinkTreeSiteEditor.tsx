@@ -446,7 +446,7 @@ export function LinkTreeSiteEditor({
                       type="button"
                       onClick={() => patchStyle({ bgColor: hex })}
                       title={hex}
-                      className={`h-6 w-6 rounded-md border transition-transform hover:scale-110 ${
+                      className={`h-7 w-7 rounded-md border transition-transform hover:scale-110 ${
                         st.bgColor.toUpperCase() === hex
                           ? 'ring-2 ring-zinc-950 ring-offset-2 dark:ring-zinc-100 dark:ring-offset-[#111113]'
                           : 'border-zinc-300 dark:border-zinc-700'
@@ -995,7 +995,7 @@ export function LinkTreeSiteEditor({
                           [links[idx - 1], links[idx]] = [links[idx], links[idx - 1]];
                           onChange({ ...data, links });
                         }}
-                        className="rounded p-1 text-zinc-400 hover:bg-zinc-200 disabled:opacity-30 dark:hover:bg-zinc-800"
+                        className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-200 disabled:opacity-30 dark:hover:bg-zinc-800"
                       >
                         <ArrowUp className="h-3 w-3" />
                       </button>
@@ -1007,7 +1007,7 @@ export function LinkTreeSiteEditor({
                           [links[idx + 1], links[idx]] = [links[idx], links[idx + 1]];
                           onChange({ ...data, links });
                         }}
-                        className="rounded p-1 text-zinc-400 hover:bg-zinc-200 disabled:opacity-30 dark:hover:bg-zinc-800"
+                        className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-200 disabled:opacity-30 dark:hover:bg-zinc-800"
                       >
                         <ArrowDown className="h-3 w-3" />
                       </button>
@@ -1016,7 +1016,7 @@ export function LinkTreeSiteEditor({
                         onClick={() =>
                           onChange({ ...data, links: data.links.filter((_, i) => i !== idx) })
                         }
-                        className="rounded p-1 text-zinc-400 hover:text-red-600"
+                        className="rounded-md p-1.5 text-zinc-400 hover:text-red-600"
                       >
                         <Trash2 className="h-3 w-3" />
                       </button>

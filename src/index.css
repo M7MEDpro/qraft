@@ -21,6 +21,25 @@
   .dark * {
     border-color: #27272A;
   }
+
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  select:focus-visible {
+    outline: 2px solid rgba(24, 24, 27, 0.28);
+    outline-offset: 2px;
+  }
+
+  .dark button:focus-visible,
+  .dark a:focus-visible,
+  .dark select:focus-visible {
+    outline-color: rgba(250, 250, 250, 0.35);
+  }
 }
 
 /* Crisp transparency checkerboard for QR preview stage */

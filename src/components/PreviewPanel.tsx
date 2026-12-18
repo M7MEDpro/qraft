@@ -316,7 +316,7 @@ export function PreviewPanel({
                   runExport(() => downloadSvg(render.svg, exportBaseName), 'Downloaded Vector SVG');
                 }
               }}
-              className="rounded-lg border border-zinc-200 bg-white py-2 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:text-zinc-950 disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-zinc-50"
+              className="rounded-lg border border-zinc-200 bg-white py-2.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:text-zinc-950 disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-zinc-50"
             >
               {isBatchActive ? `${batchCount} SVG${batchCount === 1 ? '' : 's'}` : 'SVG'}
             </button>
@@ -336,7 +336,7 @@ export function PreviewPanel({
                   'PNG copied to clipboard',
                 )
               }
-              className="flex items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white py-2 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:text-zinc-950 disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-zinc-50"
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white py-2.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:text-zinc-950 disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-zinc-50"
             >
               <Clipboard className="h-3.5 w-3.5" />
               Copy PNG
@@ -349,7 +349,7 @@ export function PreviewPanel({
                 aria-expanded={moreOpen}
                 disabled={!render.svg || busyExport}
                 onClick={() => setMoreOpen((v) => !v)}
-                className="flex w-full items-center justify-center gap-1 rounded-lg border border-zinc-200 bg-white py-2 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:text-zinc-950 disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-zinc-50"
+                className="flex w-full items-center justify-center gap-1 rounded-lg border border-zinc-200 bg-white py-2.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:text-zinc-950 disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-zinc-50"
               >
                 <span>More</span>
                 <ChevronDown
@@ -425,7 +425,7 @@ export function PreviewPanel({
                           key={res}
                           type="button"
                           onClick={() => onChangeExportSize(res)}
-                          className={`rounded-md py-1 font-mono text-[10px] font-medium transition-colors ${
+                          className={`rounded-md py-1.5 font-mono text-xs font-medium transition-colors ${
                             style.exportSize === res
                               ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                               : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700'

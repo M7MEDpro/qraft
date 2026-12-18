@@ -23,6 +23,7 @@ import type {
 } from '../types/qr';
 import { COLOR_SWATCHES, DEFAULT_QR_STYLE, QR_PRESETS } from '../lib/presets';
 import { VECTOR_ICONS } from '../lib/icon-registry';
+import { extractLogoAlphaMask } from '../lib/image-compress';
 
 interface StyleControlsProps {
   style: QrStyleConfig;
@@ -114,11 +115,15 @@ export function StyleControls({
   const handleLogoUpload = (file: File | undefined) => {
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       if (typeof reader.result === 'string') {
+        const dataUrl = reader.result;
+        const mask = await extractLogoAlphaMask(dataUrl, 64);
         onChange({
           logoType: 'upload',
-          logoImage: reader.result,
+          logoImage: dataUrl,
+          logoAlphaMask: mask,
+          logoShape: mask.hasTransparency ? 'silhouette' : style.logoShape,
           ecc: style.ecc === 'L' || style.ecc === 'M' ? 'H' : style.ecc,
         });
       }
@@ -256,7 +261,7 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
               key={p.id}
               type="button"
               onClick={() => onChange(p.patch)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50/80 px-2.5 py-1 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:bg-white hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50/80 px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:bg-white hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-50"
             >
               {p.transparent ? (
                 <span className="checkerboard-bg h-2.5 w-2.5 rounded-full border border-zinc-400 dark:border-zinc-500" />
@@ -316,7 +321,7 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
             type="button"
             aria-expanded={openSection === 'colors'}
             onClick={() => toggleSection('colors')}
-            className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-50/80 dark:hover:bg-zinc-900/40"
+            className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-zinc-50/80 dark:hover:bg-zinc-900/40"
           >
             <span className="flex items-center gap-2.5 text-xs font-medium text-zinc-900 dark:text-zinc-100">
               <Palette className="h-3.5 w-3.5 text-zinc-500" strokeWidth={1.8} />
@@ -347,7 +352,7 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
                     type="button"
                     disabled={style.bgTransparent}
                     onClick={() => onChange({ fgColor: style.bgColor, bgColor: style.fgColor })}
-                    className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium text-zinc-600 transition-colors hover:bg-zinc-200/70 hover:text-zinc-950 disabled:opacity-40 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                    className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-200/70 hover:text-zinc-950 disabled:opacity-40 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
                   >
                     <ArrowLeftRight className="h-3 w-3" />
                     Swap FG / BG
@@ -434,7 +439,7 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
                       type="button"
                       onClick={() => onChange({ fgColor: hex })}
                       title={hex}
-                      className={`h-6 w-6 rounded-md border transition-transform hover:scale-110 ${
+                      className={`h-7 w-7 rounded-md border transition-transform hover:scale-110 ${
                         style.fgColor.toUpperCase() === hex
                           ? 'ring-2 ring-zinc-950 ring-offset-2 dark:ring-zinc-100 dark:ring-offset-[#111113]'
                           : 'border-zinc-300 dark:border-zinc-700'
@@ -487,7 +492,7 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
             type="button"
             aria-expanded={openSection === 'shape'}
             onClick={() => toggleSection('shape')}
-            className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-50/80 dark:hover:bg-zinc-900/40"
+            className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-zinc-50/80 dark:hover:bg-zinc-900/40"
           >
             <span className="flex items-center gap-2.5 text-xs font-medium text-zinc-900 dark:text-zinc-100">
               <Shapes className="h-3.5 w-3.5 text-zinc-500" strokeWidth={1.8} />
@@ -615,7 +620,7 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
             type="button"
             aria-expanded={openSection === 'logo'}
             onClick={() => toggleSection('logo')}
-            className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-50/80 dark:hover:bg-zinc-900/40"
+            className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-zinc-50/80 dark:hover:bg-zinc-900/40"
           >
             <span className="flex items-center gap-2.5 text-xs font-medium text-zinc-900 dark:text-zinc-100">
               <Frame className="h-3.5 w-3.5 text-zinc-500" strokeWidth={1.8} />
@@ -703,8 +708,10 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
                       </div>
                       <button
                         type="button"
-                        onClick={() => onChange({ logoImage: '', logoType: 'none' })}
-                        className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-200/70 hover:text-red-600 dark:hover:bg-zinc-800"
+                        onClick={() =>
+                          onChange({ logoImage: '', logoAlphaMask: null, logoType: 'none' })
+                        }
+                        className="rounded-md p-2 text-zinc-500 hover:bg-zinc-200/70 hover:text-red-600 dark:hover:bg-zinc-800"
                         title="Remove logo"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -785,55 +792,78 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
               )}
 
               {style.logoType !== 'none' && (
-                <div className="grid grid-cols-1 gap-3 rounded-lg border border-zinc-200 bg-white p-3 sm:grid-cols-3 dark:border-zinc-800 dark:bg-zinc-900/60">
-                  <div>
-                    <div className="mb-1 flex justify-between text-[11px]">
-                      <span className="font-medium text-zinc-600 dark:text-zinc-400">Size</span>
-                      <span className="font-mono text-zinc-500">
-                        {Math.round(style.logoSize * 100)}%
-                      </span>
+                <div className="space-y-3 rounded-lg border border-zinc-200 bg-white p-3.5 dark:border-zinc-800 dark:bg-zinc-900/60">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <div className="mb-1 flex justify-between text-[11px]">
+                        <span className="font-medium text-zinc-600 dark:text-zinc-400">Size</span>
+                        <span className="font-mono text-zinc-500">
+                          {Math.round(style.logoSize * 100)}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0.14}
+                        max={0.32}
+                        step={0.01}
+                        value={style.logoSize}
+                        onChange={(e) => onChange({ logoSize: Number(e.target.value) })}
+                        className="w-full"
+                      />
                     </div>
-                    <input
-                      type="range"
-                      min={0.14}
-                      max={0.3}
-                      step={0.01}
-                      value={style.logoSize}
-                      onChange={(e) => onChange({ logoSize: Number(e.target.value) })}
-                      className="w-full"
-                    />
-                  </div>
-                  <div>
-                    <div className="mb-1 flex justify-between text-[11px]">
-                      <span className="font-medium text-zinc-600 dark:text-zinc-400">Padding</span>
-                      <span className="font-mono text-zinc-500">{style.logoPadding}px</span>
+                    <div>
+                      <div className="mb-1 flex justify-between text-[11px]">
+                        <span className="font-medium text-zinc-600 dark:text-zinc-400">
+                          Padding
+                        </span>
+                        <span className="font-mono text-zinc-500">{style.logoPadding}px</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={12}
+                        step={1}
+                        value={style.logoPadding}
+                        onChange={(e) => onChange({ logoPadding: Number(e.target.value) })}
+                        className="w-full"
+                      />
                     </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={12}
-                      step={1}
-                      value={style.logoPadding}
-                      onChange={(e) => onChange({ logoPadding: Number(e.target.value) })}
-                      className="w-full"
-                    />
                   </div>
+
                   <div>
-                    <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
-                      Backing
-                    </label>
-                    <select
-                      value={style.logoShape}
-                      onChange={(e) =>
-                        onChange({ logoShape: e.target.value as QrStyleConfig['logoShape'] })
-                      }
-                      className="w-full rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs dark:border-zinc-700 dark:bg-zinc-950"
-                    >
-                      <option value="rounded">Rounded Box</option>
-                      <option value="circle">Circle Badge</option>
-                      <option value="clear">Clear Dots</option>
-                      <option value="none">Direct Overlay</option>
-                    </select>
+                    <span className="mb-1.5 block text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
+                      Cutout & Backing
+                    </span>
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+                      {(
+                        [
+                          { id: 'silhouette', label: 'Logo Shape' },
+                          { id: 'rounded', label: 'Rounded' },
+                          { id: 'circle', label: 'Circle' },
+                          { id: 'clear', label: 'Clear Box' },
+                          { id: 'none', label: 'None' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => onChange({ logoShape: opt.id })}
+                          className={`rounded-md border px-2 py-1.5 text-xs font-medium transition-colors ${
+                            style.logoShape === opt.id
+                              ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                              : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-400'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                    {style.logoShape === 'silhouette' &&
+                      (style.logoType !== 'upload' || !style.logoAlphaMask?.hasTransparency) && (
+                        <p className="mt-1.5 text-[11px] text-zinc-500">
+                          Upload a transparent PNG or SVG logo to carve QR dots around its exact edges.
+                        </p>
+                      )}
                   </div>
                 </div>
               )}
@@ -880,7 +910,7 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
                             key={chip}
                             type="button"
                             onClick={() => onChange({ frameLabel: chip })}
-                            className="rounded border border-zinc-200 bg-white px-2 py-0.5 text-[11px] font-medium text-zinc-600 hover:border-zinc-400 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-600 dark:hover:text-zinc-100"
+                            className="rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-600 hover:border-zinc-400 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-600 dark:hover:text-zinc-100"
                           >
                             {chip}
                           </button>
@@ -912,7 +942,7 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
             type="button"
             aria-expanded={openSection === 'advanced'}
             onClick={() => toggleSection('advanced')}
-            className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-50/80 dark:hover:bg-zinc-900/40"
+            className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-zinc-50/80 dark:hover:bg-zinc-900/40"
           >
             <span className="flex items-center gap-2.5 text-xs font-medium text-zinc-900 dark:text-zinc-100">
               <SlidersHorizontal className="h-3.5 w-3.5 text-zinc-500" strokeWidth={1.8} />

@@ -25,6 +25,7 @@ export function saveHistoryEntry(
   const safeStyle = {
     ...style,
     logoImage: style.logoImage && style.logoImage.length < 24_000 ? style.logoImage : '',
+    logoAlphaMask: null,
     logoType:
       style.logoType === 'upload' && style.logoImage.length >= 24_000 ? 'none' : style.logoType,
   };

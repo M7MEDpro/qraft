@@ -199,7 +199,7 @@ export function LinkTreeBuilder({
                       type="button"
                       disabled={idx === 0}
                       onClick={() => moveLink(idx, -1)}
-                      className="rounded p-1 text-zinc-500 hover:bg-zinc-200 disabled:opacity-30 dark:hover:bg-zinc-800"
+                      className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-200 disabled:opacity-30 dark:hover:bg-zinc-800"
                       title="Move up"
                     >
                       <ArrowUp className="h-3.5 w-3.5" />
@@ -208,7 +208,7 @@ export function LinkTreeBuilder({
                       type="button"
                       disabled={idx === data.links.length - 1}
                       onClick={() => moveLink(idx, 1)}
-                      className="rounded p-1 text-zinc-500 hover:bg-zinc-200 disabled:opacity-30 dark:hover:bg-zinc-800"
+                      className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-200 disabled:opacity-30 dark:hover:bg-zinc-800"
                       title="Move down"
                     >
                       <ArrowDown className="h-3.5 w-3.5" />
@@ -216,7 +216,7 @@ export function LinkTreeBuilder({
                     <button
                       type="button"
                       onClick={() => removeLink(idx)}
-                      className="rounded p-1 text-zinc-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                      className="rounded-md p-1.5 text-zinc-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                       title="Remove link"
                     >
                       <Trash2 className="h-3.5 w-3.5" />

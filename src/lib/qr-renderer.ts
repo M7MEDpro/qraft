@@ -326,9 +326,47 @@ export function renderQrSvg(payload: string, style: QrStyleConfig): QrRenderResu
   const centerY = qrOriginY + qrInnerSize / 2;
   const logoBoxSize = hasLogo ? qrInnerSize * Math.max(0.14, Math.min(0.32, style.logoSize)) : 0;
   const logoClearHalf = hasLogo ? logoBoxSize / 2 + style.logoPadding : 0;
+  const lx = centerX - logoBoxSize / 2;
+  const ly = centerY - logoBoxSize / 2;
+  const silhouetteMask =
+    style.logoType === 'upload' &&
+    style.logoShape === 'silhouette' &&
+    style.logoAlphaMask?.hasTransparency &&
+    style.logoAlphaMask.bits.length === style.logoAlphaMask.size * style.logoAlphaMask.size
+      ? style.logoAlphaMask
+      : null;
 
   const isInsideLogoClearZone = (row: number, col: number): boolean => {
     if (!hasLogo || style.logoShape === 'none') return false;
+
+    if (silhouetteMask) {
+      const pad = style.logoPadding * 0.85 + cell * 0.15;
+      const mx0 = qrOriginX + col * cell - pad;
+      const my0 = qrOriginY + row * cell - pad;
+      const mx1 = qrOriginX + (col + 1) * cell + pad;
+      const my1 = qrOriginY + (row + 1) * cell + pad;
+
+      if (mx1 < lx || mx0 > lx + logoBoxSize || my1 < ly || my0 > ly + logoBoxSize) {
+        return false;
+      }
+
+      const mSize = silhouetteMask.size;
+      const ix0 = Math.max(0, Math.floor(((mx0 - lx) / logoBoxSize) * mSize));
+      const iy0 = Math.max(0, Math.floor(((my0 - ly) / logoBoxSize) * mSize));
+      const ix1 = Math.min(mSize - 1, Math.ceil(((mx1 - lx) / logoBoxSize) * mSize));
+      const iy1 = Math.min(mSize - 1, Math.ceil(((my1 - ly) / logoBoxSize) * mSize));
+
+      for (let py = iy0; py <= iy1; py++) {
+        const rowOff = py * mSize;
+        for (let px = ix0; px <= ix1; px++) {
+          if (silhouetteMask.bits.charCodeAt(rowOff + px) === 49) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
     const cx = qrOriginX + (col + 0.5) * cell;
     const cy = qrOriginY + (row + 0.5) * cell;
     if (style.logoShape === 'circle') {
@@ -472,23 +510,27 @@ export function renderQrSvg(payload: string, style: QrStyleConfig): QrRenderResu
       );
     }
 
-    const lx = centerX - logoBoxSize / 2;
-    const ly = centerY - logoBoxSize / 2;
-
     if (style.logoType === 'upload' && style.logoImage) {
-      const clipR = style.logoShape === 'circle' ? logoBoxSize / 2 : logoBoxSize * 0.16;
-      if (style.logoShape === 'circle') {
-        defs.push(
-          `<clipPath id="qraft-logo-clip"><circle cx="${centerX.toFixed(2)}" cy="${centerY.toFixed(2)}" r="${(logoBoxSize / 2).toFixed(2)}" /></clipPath>`,
+      if (style.logoShape === 'silhouette') {
+        // Float transparent PNG/SVG directly inside its carved QR silhouette with zero box clipping
+        logoElements.push(
+          `<image href="${escapeXml(style.logoImage)}" x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" width="${logoBoxSize.toFixed(2)}" height="${logoBoxSize.toFixed(2)}" preserveAspectRatio="xMidYMid meet" />`,
         );
       } else {
-        defs.push(
-          `<clipPath id="qraft-logo-clip"><rect x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" width="${logoBoxSize.toFixed(2)}" height="${logoBoxSize.toFixed(2)}" rx="${clipR.toFixed(2)}" /></clipPath>`,
+        const clipR = style.logoShape === 'circle' ? logoBoxSize / 2 : logoBoxSize * 0.16;
+        if (style.logoShape === 'circle') {
+          defs.push(
+            `<clipPath id="qraft-logo-clip"><circle cx="${centerX.toFixed(2)}" cy="${centerY.toFixed(2)}" r="${(logoBoxSize / 2).toFixed(2)}" /></clipPath>`,
+          );
+        } else {
+          defs.push(
+            `<clipPath id="qraft-logo-clip"><rect x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" width="${logoBoxSize.toFixed(2)}" height="${logoBoxSize.toFixed(2)}" rx="${clipR.toFixed(2)}" /></clipPath>`,
+          );
+        }
+        logoElements.push(
+          `<image href="${escapeXml(style.logoImage)}" x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" width="${logoBoxSize.toFixed(2)}" height="${logoBoxSize.toFixed(2)}" preserveAspectRatio="xMidYMid meet" clip-path="url(#qraft-logo-clip)" />`,
         );
       }
-      logoElements.push(
-        `<image href="${escapeXml(style.logoImage)}" x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" width="${logoBoxSize.toFixed(2)}" height="${logoBoxSize.toFixed(2)}" preserveAspectRatio="xMidYMid meet" clip-path="url(#qraft-logo-clip)" />`,
-      );
     } else if (style.logoType === 'icon') {
       const iconDef = getVectorIcon(style.logoIcon);
       const iconColor = style.logoColor || style.fgColor;

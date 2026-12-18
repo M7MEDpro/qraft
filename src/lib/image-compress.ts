@@ -1,3 +1,5 @@
+import type { LogoAlphaMask } from '../types/qr';
+
 export interface CompressedQrImage {
   dataUrl: string;
   bytes: number;
@@ -120,4 +122,62 @@ export async function compressImageForQr(
   if (!bestBlob) throw new Error('Image compression failed');
   const dataUrl = await blobToDataUrl(bestBlob);
   return { dataUrl, bytes: bestBlob.size, mime: bestMime };
+}
+
+/**
+ * Extracts a compact alpha silhouette mask from an uploaded logo (PNG/SVG/WebP)
+ * using the exact same aspect-fit geometry as SVG <image preserveAspectRatio="xMidYMid meet">.
+ */
+export function extractLogoAlphaMask(dataUrl: string, size = 64): Promise<LogoAlphaMask> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) {
+          resolve({ size, bits: '', hasTransparency: false });
+          return;
+        }
+        ctx.clearRect(0, 0, size, size);
+
+        const iw = img.naturalWidth || img.width || size;
+        const ih = img.naturalHeight || img.height || size;
+        const scale = Math.min(size / iw, size / ih);
+        const dw = iw * scale;
+        const dh = ih * scale;
+        const dx = (size - dw) / 2;
+        const dy = (size - dh) / 2;
+
+        ctx.drawImage(img, dx, dy, dw, dh);
+        const data = ctx.getImageData(0, 0, size, size).data;
+
+        const chars: string[] = new Array(size * size);
+        let opaqueCount = 0;
+        let transparentCount = 0;
+
+        for (let i = 0; i < size * size; i++) {
+          const alpha = data[i * 4 + 3];
+          if (alpha > 20) {
+            chars[i] = '1';
+            opaqueCount++;
+          } else {
+            chars[i] = '0';
+            transparentCount++;
+          }
+        }
+
+        const hasTransparency =
+          opaqueCount > 0 && transparentCount > size * size * 0.05;
+        resolve({ size, bits: chars.join(''), hasTransparency });
+      } catch {
+        resolve({ size, bits: '', hasTransparency: false });
+      }
+    };
+    img.onerror = () => resolve({ size, bits: '', hasTransparency: false });
+    img.src = dataUrl;
+  });
 }

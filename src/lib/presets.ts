@@ -18,6 +18,7 @@ export const DEFAULT_QR_STYLE: QrStyleConfig = {
 
   logoType: 'none',
   logoImage: '',
+  logoAlphaMask: null,
   logoIcon: 'link',
   logoText: '',
   logoSize: 0.22,
