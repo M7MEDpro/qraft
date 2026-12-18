@@ -188,6 +188,7 @@ function StudioApp() {
         style.fgColor,
         style.bgColor,
         style.bgTransparent,
+        render.moduleCount,
       );
       if (!cancelled) {
         setVerification(res);

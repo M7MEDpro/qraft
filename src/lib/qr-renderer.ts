@@ -10,6 +10,7 @@ export interface QrRenderResult {
   moduleCount: number;
   byteLength: number;
   versionAutoUpgraded: boolean;
+  effectiveEcc: QrStyleConfig['ecc'];
   error?: string;
 }
 
@@ -190,34 +191,45 @@ export function renderQrSvg(payload: string, style: QrStyleConfig): QrRenderResu
   const safePayload = payload.trim() ? payload : 'https://qraft.vercel.app';
   const byteLength = new TextEncoder().encode(safePayload).length;
 
-  let qr: ReturnType<typeof QRCode.create>;
+  let qr: ReturnType<typeof QRCode.create> | null = null;
   let versionAutoUpgraded = false;
+  let effectiveEcc: QrStyleConfig['ecc'] = style.ecc;
 
-  const baseOpts: {
-    errorCorrectionLevel: QrStyleConfig['ecc'];
-    version?: number;
-    maskPattern?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
-  } = {
-    errorCorrectionLevel: style.ecc,
-  };
+  const eccOrder: QrStyleConfig['ecc'][] = ['H', 'Q', 'M', 'L'];
+  const startIdx = Math.max(0, eccOrder.indexOf(style.ecc));
+  const eccCandidates = eccOrder.slice(startIdx);
 
-  if (style.maskPattern >= 0 && style.maskPattern <= 7) {
-    baseOpts.maskPattern = style.maskPattern as 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  const maskOpt =
+    style.maskPattern >= 0 && style.maskPattern <= 7
+      ? (style.maskPattern as 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7)
+      : undefined;
+
+  let lastErr: unknown = null;
+  for (const eccTry of eccCandidates) {
+    const opts = {
+      errorCorrectionLevel: eccTry,
+      ...(maskOpt !== undefined ? { maskPattern: maskOpt } : {}),
+    };
+    try {
+      if (style.minVersion >= 1 && style.minVersion <= 40 && eccTry === style.ecc) {
+        try {
+          qr = QRCode.create(safePayload, { ...opts, version: style.minVersion });
+        } catch {
+          qr = QRCode.create(safePayload, opts);
+          versionAutoUpgraded = true;
+        }
+      } else {
+        qr = QRCode.create(safePayload, opts);
+      }
+      effectiveEcc = eccTry;
+      break;
+    } catch (err) {
+      lastErr = err;
+    }
   }
 
-  try {
-    if (style.minVersion >= 1 && style.minVersion <= 40) {
-      try {
-        qr = QRCode.create(safePayload, { ...baseOpts, version: style.minVersion });
-      } catch {
-        qr = QRCode.create(safePayload, baseOpts);
-        versionAutoUpgraded = true;
-      }
-    } else {
-      qr = QRCode.create(safePayload, baseOpts);
-    }
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Payload exceeds QR capacity';
+  if (!qr) {
+    const message = lastErr instanceof Error ? lastErr.message : 'Payload exceeds QR capacity';
     return {
       svg: '',
       width: 400,
@@ -226,6 +238,7 @@ export function renderQrSvg(payload: string, style: QrStyleConfig): QrRenderResu
       moduleCount: 0,
       byteLength,
       versionAutoUpgraded: false,
+      effectiveEcc: style.ecc,
       error: message,
     };
   }
@@ -516,5 +529,6 @@ export function renderQrSvg(payload: string, style: QrStyleConfig): QrRenderResu
     moduleCount,
     byteLength,
     versionAutoUpgraded,
+    effectiveEcc,
   };
 }

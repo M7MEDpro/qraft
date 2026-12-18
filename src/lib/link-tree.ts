@@ -216,8 +216,119 @@ function fromBase64Url(b64: string): Uint8Array {
   return bytes;
 }
 
+function dataUrlToBinary(dataUrl: string): { mimeCode: 1 | 2; bytes: Uint8Array } | null {
+  const match = dataUrl.match(/^data:image\/(webp|jpeg|jpg);base64,([A-Za-z0-9+/=]+)$/);
+  if (!match) return null;
+  const mimeCode: 1 | 2 = match[1] === 'webp' ? 1 : 2;
+  const binary = atob(match[2]);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return { mimeCode, bytes };
+}
+
+function binaryToDataUrl(mimeCode: number, bytes: Uint8Array): string {
+  if (bytes.length === 0 || (mimeCode !== 1 && mimeCode !== 2)) return '';
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  const mime = mimeCode === 1 ? 'image/webp' : 'image/jpeg';
+  return `data:${mime};base64,${btoa(binary)}`;
+}
+
+export function estimateDataUrlBytes(val: string): number {
+  const idx = val.indexOf(',');
+  if (idx === -1 || !val.startsWith('data:image/')) return 0;
+  const b64 = val.slice(idx + 1).replace(/=+$/, '');
+  return Math.floor((b64.length * 3) / 4);
+}
+
+function wireToLinkTreeData(
+  wire: Partial<CompactTreeWire>,
+  embeddedAvatar?: string,
+  embeddedCover?: string,
+): LinkTreeData | null {
+  if (!wire || typeof wire !== 'object' || !Array.isArray(wire.l)) return null;
+
+  const reverseMode: Record<string, LinkTreeData['avatarMode']> = {
+    i: 'initials',
+    c: 'icon',
+    u: 'image',
+  };
+
+  const theme: LinkTreeTheme =
+    wire.t && VALID_THEMES.includes(wire.t) ? wire.t : 'light';
+
+  const baseStyle = wire.s ? { ...DEFAULT_LINK_TREE_STYLE } : legacyThemeToStyle(theme);
+  const s = wire.s;
+  const style: LinkTreeStyle = {
+    ...baseStyle,
+    bgMode: s?.bm === 'gradient' ? 'gradient' : baseStyle.bgMode,
+    bgColor: isHex(s?.bg) ? s.bg : baseStyle.bgColor,
+    bgColor2: isHex(s?.b2) ? s.b2 : baseStyle.bgColor2,
+    bgAngle: typeof s?.ba === 'number' ? s.ba : baseStyle.bgAngle,
+    pattern: s?.pt === 'dots' || s?.pt === 'grid' ? s.pt : baseStyle.pattern,
+    textColor: isHex(s?.tc) ? s.tc : baseStyle.textColor,
+    subtextColor: isHex(s?.sc) ? s.sc : baseStyle.subtextColor,
+    btnStyle:
+      s?.bs === 'outline' || s?.bs === 'soft' || s?.bs === 'shadow' || s?.bs === 'fill'
+        ? s.bs
+        : baseStyle.btnStyle,
+    btnRadius:
+      s?.br === 'sharp' || s?.br === 'pill' || s?.br === 'rounded'
+        ? s.br
+        : baseStyle.btnRadius,
+    btnColor: isHex(s?.bc) ? s.bc : baseStyle.btnColor,
+    btnTextColor: isHex(s?.bt) ? s.bt : baseStyle.btnTextColor,
+    btnBorderColor: isHex(s?.bb) ? s.bb : baseStyle.btnBorderColor,
+    font:
+      s?.fn === 'serif' || s?.fn === 'display' || s?.fn === 'mono' || s?.fn === 'sans'
+        ? s.fn
+        : baseStyle.font,
+    align: s?.al === 'left' || s?.al === 'center' ? s.al : baseStyle.align,
+    avatarShape: s?.as === 'rounded' || s?.as === 'circle' ? s.as : baseStyle.avatarShape,
+    coverStyle:
+      s?.cs === 'accent' || s?.cs === 'gradient' || s?.cs === 'image' || s?.cs === 'none'
+        ? s.cs
+        : baseStyle.coverStyle,
+    coverImage: embeddedCover || (typeof s?.ci === 'string' ? s.ci : baseStyle.coverImage),
+  };
+
+  return {
+    name: typeof wire.n === 'string' ? wire.n : '',
+    bio: typeof wire.b === 'string' ? wire.b : '',
+    avatarMode: (wire.m && reverseMode[wire.m]) || 'initials',
+    avatarValue: embeddedAvatar || (typeof wire.v === 'string' ? wire.v : ''),
+    theme,
+    accent: isHex(wire.a) ? wire.a : '#18181B',
+    style,
+    links: wire.l
+      .filter((row): row is [string, string, string] => Array.isArray(row) && row.length >= 2)
+      .map((row, idx) => ({
+        id: `link-${idx}-${Date.now()}`,
+        title: String(row[0] ?? ''),
+        url: String(row[1] ?? ''),
+        icon: String(row[2] ?? 'link'),
+      })),
+  };
+}
+
 export function encodeLinkTree(data: LinkTreeData): string {
   const modeMap = { initials: 'i', icon: 'c', image: 'u' } as const;
+  const st = data.style ?? DEFAULT_LINK_TREE_STYLE;
+
+  const avatarBin =
+    data.avatarMode === 'image' && data.avatarValue.startsWith('data:image/')
+      ? dataUrlToBinary(data.avatarValue)
+      : null;
+
+  const coverBin =
+    st.coverStyle === 'image' && st.coverImage.startsWith('data:image/')
+      ? dataUrlToBinary(st.coverImage)
+      : null;
+
   const wire: CompactTreeWire = {
     n: data.name.trim(),
     l: data.links
@@ -226,12 +337,10 @@ export function encodeLinkTree(data: LinkTreeData): string {
   };
   if (data.bio.trim()) wire.b = data.bio.trim();
   if (data.avatarMode !== 'initials') wire.m = modeMap[data.avatarMode];
-  if (data.avatarValue.trim()) wire.v = data.avatarValue.trim();
+  if (!avatarBin && data.avatarValue.trim()) wire.v = data.avatarValue.trim();
   if (data.theme !== 'light') wire.t = data.theme;
   if (data.accent && data.accent.toLowerCase() !== '#18181b') wire.a = data.accent;
 
-  // Serialize only non-default style keys to keep URLs compact for crisp QR codes
-  const st = data.style ?? DEFAULT_LINK_TREE_STYLE;
   const d = DEFAULT_LINK_TREE_STYLE;
   const s: CompactStyleWire = {};
   if (st.bgMode !== d.bgMode) s.bm = st.bgMode;
@@ -250,88 +359,87 @@ export function encodeLinkTree(data: LinkTreeData): string {
   if (st.align !== d.align) s.al = st.align;
   if (st.avatarShape !== d.avatarShape) s.as = st.avatarShape;
   if (st.coverStyle !== d.coverStyle) s.cs = st.coverStyle;
-  if (st.coverStyle === 'image' && st.coverImage.trim()) s.ci = st.coverImage.trim();
+  if (!coverBin && st.coverStyle === 'image' && st.coverImage.trim()) s.ci = st.coverImage.trim();
 
   if (Object.keys(s).length > 0) {
     wire.s = s;
   }
 
-  const json = JSON.stringify(wire);
-  const compressed = deflateSync(strToU8(json), { level: 9 });
-  return toBase64Url(compressed);
+  const deflatedJson = deflateSync(strToU8(JSON.stringify(wire)), { level: 9 });
+
+  // No embedded binary images -> compact v1 format
+  if (!avatarBin && !coverBin) {
+    return toBase64Url(deflatedJson);
+  }
+
+  // Binary v2 envelope: single base64url pass (no double base64 bloat for WebP bytes!)
+  const avBytes = avatarBin?.bytes ?? new Uint8Array(0);
+  const cvBytes = coverBin?.bytes ?? new Uint8Array(0);
+  const totalLen = 2 + deflatedJson.length + 3 + avBytes.length + 3 + cvBytes.length;
+  const buf = new Uint8Array(totalLen);
+  const view = new DataView(buf.buffer);
+
+  let offset = 0;
+  view.setUint16(offset, deflatedJson.length, false);
+  offset += 2;
+  buf.set(deflatedJson, offset);
+  offset += deflatedJson.length;
+
+  buf[offset] = avatarBin?.mimeCode ?? 0;
+  offset += 1;
+  view.setUint16(offset, avBytes.length, false);
+  offset += 2;
+  buf.set(avBytes, offset);
+  offset += avBytes.length;
+
+  buf[offset] = coverBin?.mimeCode ?? 0;
+  offset += 1;
+  view.setUint16(offset, cvBytes.length, false);
+  offset += 2;
+  buf.set(cvBytes, offset);
+
+  return `v2.${toBase64Url(buf)}`;
 }
 
 export function decodeLinkTree(encoded: string): LinkTreeData | null {
   try {
     const clean = encoded.trim();
     if (!clean) return null;
+
+    if (clean.startsWith('v2.')) {
+      const buf = fromBase64Url(clean.slice(3));
+      const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+      let offset = 0;
+
+      const jsonLen = view.getUint16(offset, false);
+      offset += 2;
+      const deflatedJson = buf.subarray(offset, offset + jsonLen);
+      offset += jsonLen;
+
+      const avMime = buf[offset];
+      offset += 1;
+      const avLen = view.getUint16(offset, false);
+      offset += 2;
+      const avBytes = buf.subarray(offset, offset + avLen);
+      offset += avLen;
+
+      const cvMime = buf[offset];
+      offset += 1;
+      const cvLen = view.getUint16(offset, false);
+      offset += 2;
+      const cvBytes = buf.subarray(offset, offset + cvLen);
+
+      const json = strFromU8(inflateSync(deflatedJson));
+      const wire = JSON.parse(json) as Partial<CompactTreeWire>;
+      const embeddedAvatar = avLen > 0 ? binaryToDataUrl(avMime, avBytes) : undefined;
+      const embeddedCover = cvLen > 0 ? binaryToDataUrl(cvMime, cvBytes) : undefined;
+      return wireToLinkTreeData(wire, embeddedAvatar, embeddedCover);
+    }
+
     const bytes = fromBase64Url(clean);
     const json = strFromU8(inflateSync(bytes));
     const wire = JSON.parse(json) as Partial<CompactTreeWire>;
-    if (!wire || typeof wire !== 'object' || !Array.isArray(wire.l)) return null;
-
-    const reverseMode: Record<string, LinkTreeData['avatarMode']> = {
-      i: 'initials',
-      c: 'icon',
-      u: 'image',
-    };
-
-    const theme: LinkTreeTheme =
-      wire.t && VALID_THEMES.includes(wire.t) ? wire.t : 'light';
-
-    // Backward compatible: if wire.s is absent, derive from legacy theme
-    const baseStyle = wire.s ? { ...DEFAULT_LINK_TREE_STYLE } : legacyThemeToStyle(theme);
-    const s = wire.s;
-    const style: LinkTreeStyle = {
-      ...baseStyle,
-      bgMode: s?.bm === 'gradient' ? 'gradient' : baseStyle.bgMode,
-      bgColor: isHex(s?.bg) ? s.bg : baseStyle.bgColor,
-      bgColor2: isHex(s?.b2) ? s.b2 : baseStyle.bgColor2,
-      bgAngle: typeof s?.ba === 'number' ? s.ba : baseStyle.bgAngle,
-      pattern: s?.pt === 'dots' || s?.pt === 'grid' ? s.pt : baseStyle.pattern,
-      textColor: isHex(s?.tc) ? s.tc : baseStyle.textColor,
-      subtextColor: isHex(s?.sc) ? s.sc : baseStyle.subtextColor,
-      btnStyle:
-        s?.bs === 'outline' || s?.bs === 'soft' || s?.bs === 'shadow' || s?.bs === 'fill'
-          ? s.bs
-          : baseStyle.btnStyle,
-      btnRadius:
-        s?.br === 'sharp' || s?.br === 'pill' || s?.br === 'rounded'
-          ? s.br
-          : baseStyle.btnRadius,
-      btnColor: isHex(s?.bc) ? s.bc : baseStyle.btnColor,
-      btnTextColor: isHex(s?.bt) ? s.bt : baseStyle.btnTextColor,
-      btnBorderColor: isHex(s?.bb) ? s.bb : baseStyle.btnBorderColor,
-      font:
-        s?.fn === 'serif' || s?.fn === 'display' || s?.fn === 'mono' || s?.fn === 'sans'
-          ? s.fn
-          : baseStyle.font,
-      align: s?.al === 'left' || s?.al === 'center' ? s.al : baseStyle.align,
-      avatarShape: s?.as === 'rounded' || s?.as === 'circle' ? s.as : baseStyle.avatarShape,
-      coverStyle:
-        s?.cs === 'accent' || s?.cs === 'gradient' || s?.cs === 'image' || s?.cs === 'none'
-          ? s.cs
-          : baseStyle.coverStyle,
-      coverImage: typeof s?.ci === 'string' ? s.ci : baseStyle.coverImage,
-    };
-
-    return {
-      name: typeof wire.n === 'string' ? wire.n : '',
-      bio: typeof wire.b === 'string' ? wire.b : '',
-      avatarMode: (wire.m && reverseMode[wire.m]) || 'initials',
-      avatarValue: typeof wire.v === 'string' ? wire.v : '',
-      theme,
-      accent: isHex(wire.a) ? wire.a : '#18181B',
-      style,
-      links: wire.l
-        .filter((row): row is [string, string, string] => Array.isArray(row) && row.length >= 2)
-        .map((row, idx) => ({
-          id: `link-${idx}-${Date.now()}`,
-          title: String(row[0] ?? ''),
-          url: String(row[1] ?? ''),
-          icon: String(row[2] ?? 'link'),
-        })),
-    };
+    return wireToLinkTreeData(wire);
   } catch {
     return null;
   }

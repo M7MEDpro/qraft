@@ -52,6 +52,7 @@ export async function verifyQrScannability(
   fgColor: string,
   bgColor: string,
   bgTransparent: boolean,
+  moduleCount = 40,
 ): Promise<ScanVerificationResult> {
   const fgLum = relativeLuminance(fgColor);
   const effectiveBg = bgTransparent ? (fgLum > 0.5 ? '#09090B' : '#FFFFFF') : bgColor;
@@ -61,7 +62,8 @@ export async function verifyQrScannability(
   const lowContrast = contrastRatio < 3.0;
 
   try {
-    const canvas = await svgToCanvas(svgString, 480, svgWidth, svgHeight, effectiveBg);
+    const verifyDim = Math.max(480, Math.min(960, (moduleCount + 8) * 6));
+    const canvas = await svgToCanvas(svgString, verifyDim, svgWidth, svgHeight, effectiveBg);
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) {
       return { verified: false, decoded: null, inverted, lowContrast, contrastRatio };

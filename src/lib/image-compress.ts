@@ -1,0 +1,123 @@
+export interface CompressedQrImage {
+  dataUrl: string;
+  bytes: number;
+  mime: 'image/webp' | 'image/jpeg';
+}
+
+function loadImage(file: File): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Could not load image file'));
+    };
+    img.src = url;
+  });
+}
+
+function canvasToBlob(
+  canvas: HTMLCanvasElement,
+  mime: 'image/webp' | 'image/jpeg',
+  quality: number,
+): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(blob), mime, quality);
+  });
+}
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') resolve(reader.result);
+      else reject(new Error('Failed to encode image'));
+    };
+    reader.onerror = () => reject(new Error('Failed to read compressed image'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+/**
+ * Compresses an uploaded image client-side into an ultra-compact WebP (or JPEG fallback)
+ * that fits directly inside a QR code URL with zero external storage.
+ */
+export async function compressImageForQr(
+  file: File,
+  opts: {
+    maxWidth: number;
+    maxHeight: number;
+    cropSquare?: boolean;
+    maxBytes: number;
+  },
+): Promise<CompressedQrImage> {
+  const img = await loadImage(file);
+  const srcW = img.naturalWidth || img.width;
+  const srcH = img.naturalHeight || img.height;
+
+  // Compute centered crop box matching target aspect ratio
+  const targetRatio = opts.cropSquare ? 1 : opts.maxWidth / opts.maxHeight;
+  const srcRatio = srcW / srcH;
+
+  let sx = 0;
+  let sy = 0;
+  let sw = srcW;
+  let sh = srcH;
+
+  if (srcRatio > targetRatio) {
+    sw = srcH * targetRatio;
+    sx = (srcW - sw) / 2;
+  } else if (srcRatio < targetRatio) {
+    sh = srcW / targetRatio;
+    sy = (srcH - sh) / 2;
+  }
+
+  const qualities = [0.62, 0.48, 0.36, 0.26, 0.18];
+  const scales = [1, 0.82, 0.68, 0.54];
+
+  let bestBlob: Blob | null = null;
+  let bestMime: 'image/webp' | 'image/jpeg' = 'image/webp';
+
+  for (const scale of scales) {
+    const w = Math.max(24, Math.round(opts.maxWidth * scale));
+    const h = Math.max(24, Math.round(opts.maxHeight * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas unavailable');
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+
+    // Probe WebP support once
+    let mime: 'image/webp' | 'image/jpeg' = 'image/webp';
+    const probe = await canvasToBlob(canvas, 'image/webp', 0.5);
+    if (!probe || probe.type !== 'image/webp') {
+      mime = 'image/jpeg';
+    }
+
+    for (const q of qualities) {
+      const blob = await canvasToBlob(canvas, mime, q);
+      if (!blob) continue;
+      if (!bestBlob || blob.size < bestBlob.size) {
+        bestBlob = blob;
+        bestMime = mime;
+      }
+      if (blob.size <= opts.maxBytes) {
+        const dataUrl = await blobToDataUrl(blob);
+        return { dataUrl, bytes: blob.size, mime };
+      }
+    }
+  }
+
+  if (!bestBlob) throw new Error('Image compression failed');
+  const dataUrl = await blobToDataUrl(bestBlob);
+  return { dataUrl, bytes: bestBlob.size, mime: bestMime };
+}

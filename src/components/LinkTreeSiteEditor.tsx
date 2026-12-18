@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlignCenter,
   AlignLeft,
@@ -8,6 +8,7 @@ import {
   Check,
   ExternalLink,
   Image as ImageIcon,
+  ImagePlus,
   LayoutTemplate,
   Link2,
   Monitor,
@@ -28,7 +29,12 @@ import type {
   LinkTreePattern,
   LinkTreeStyle,
 } from '../types/qr';
-import { DEFAULT_LINK_TREE_STYLE, LINK_TREE_TEMPLATES } from '../lib/link-tree';
+import {
+  DEFAULT_LINK_TREE_STYLE,
+  estimateDataUrlBytes,
+  LINK_TREE_TEMPLATES,
+} from '../lib/link-tree';
+import { compressImageForQr } from '../lib/image-compress';
 import { VECTOR_ICONS } from '../lib/icon-registry';
 import { LinkTreeView, type LinkTreeEditorZone } from './LinkTreeView';
 
@@ -97,6 +103,38 @@ export function LinkTreeSiteEditor({
   const [tool, setTool] = useState<EditorTool>('templates');
   const [viewport, setViewport] = useState<'mobile' | 'desktop'>('mobile');
   const [selectedZone, setSelectedZone] = useState<LinkTreeEditorZone | null>(null);
+  const [uploadingTarget, setUploadingTarget] = useState<'avatar' | 'cover' | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const avatarFileRef = useRef<HTMLInputElement>(null);
+  const coverFileRef = useRef<HTMLInputElement>(null);
+
+  const handleDirectImageUpload = async (target: 'avatar' | 'cover', file: File | undefined) => {
+    if (!file) return;
+    setUploadingTarget(target);
+    setUploadError(null);
+    try {
+      if (target === 'avatar') {
+        const res = await compressImageForQr(file, {
+          maxWidth: 64,
+          maxHeight: 64,
+          cropSquare: true,
+          maxBytes: 620,
+        });
+        onChange({ ...data, avatarMode: 'image', avatarValue: res.dataUrl });
+      } else {
+        const res = await compressImageForQr(file, {
+          maxWidth: 160,
+          maxHeight: 64,
+          maxBytes: 750,
+        });
+        patchStyle({ coverStyle: 'image', coverImage: res.dataUrl });
+      }
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Failed to process image');
+    } finally {
+      setUploadingTarget(null);
+    }
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -622,7 +660,7 @@ export function LinkTreeSiteEditor({
                       { id: 'none', label: 'None' },
                       { id: 'accent', label: 'Solid Accent' },
                       { id: 'gradient', label: 'Gradient' },
-                      { id: 'image', label: 'Image URL' },
+                      { id: 'image', label: 'Photo' },
                     ] as { id: LinkTreeCoverStyle; label: string }[]
                   ).map((c) => (
                     <button
@@ -641,13 +679,70 @@ export function LinkTreeSiteEditor({
                 </div>
 
                 {st.coverStyle === 'image' && (
-                  <input
-                    type="url"
-                    placeholder="https://.../cover.jpg"
-                    value={st.coverImage}
-                    onChange={(e) => patchStyle({ coverImage: e.target.value })}
-                    className="mt-2 w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs focus:border-zinc-950 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950"
-                  />
+                  <div className="mt-2.5 space-y-2">
+                    <input
+                      ref={coverFileRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        handleDirectImageUpload('cover', e.target.files?.[0]);
+                        e.target.value = '';
+                      }}
+                    />
+
+                    {st.coverImage.trim() ? (
+                      <div className="flex items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50 p-2 dark:border-zinc-800 dark:bg-zinc-900">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <img
+                            src={st.coverImage}
+                            alt="Cover preview"
+                            className="h-9 w-14 shrink-0 rounded border border-zinc-200 object-cover dark:border-zinc-700"
+                          />
+                          <div className="min-w-0 text-[11px]">
+                            <div className="font-medium text-zinc-900 dark:text-zinc-100">
+                              {st.coverImage.startsWith('data:image/')
+                                ? `${estimateDataUrlBytes(st.coverImage)} B · in QR`
+                                : 'External URL'}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => coverFileRef.current?.click()}
+                              className="text-zinc-500 underline hover:text-zinc-900 dark:hover:text-zinc-200"
+                            >
+                              Replace photo
+                            </button>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => patchStyle({ coverImage: '' })}
+                          title="Remove cover"
+                          className="rounded p-1 text-zinc-400 hover:bg-zinc-200/70 hover:text-red-600 dark:hover:bg-zinc-800 dark:hover:text-red-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={uploadingTarget === 'cover'}
+                        onClick={() => coverFileRef.current?.click()}
+                        className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-300 bg-zinc-50/70 px-3 py-2.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-500 hover:bg-zinc-100/70 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900/50 dark:text-zinc-300 dark:hover:border-zinc-500 dark:hover:bg-zinc-800"
+                      >
+                        <ImagePlus className="h-3.5 w-3.5" />
+                        {uploadingTarget === 'cover' ? 'Compressing...' : 'Upload Cover Photo'}
+                      </button>
+                    )}
+
+                    <input
+                      type="url"
+                      placeholder="Or paste image URL (optional)"
+                      value={st.coverImage.startsWith('data:image/') ? '' : st.coverImage}
+                      onChange={(e) => patchStyle({ coverImage: e.target.value })}
+                      className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-[11px] focus:border-zinc-950 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950"
+                    />
+                  </div>
                 )}
               </div>
 
@@ -667,7 +762,7 @@ export function LinkTreeSiteEditor({
                 >
                   <option value="initials">Initials</option>
                   <option value="icon">Vector Icon</option>
-                  <option value="image">Image URL</option>
+                  <option value="image">Photo</option>
                 </select>
               </div>
 
@@ -677,7 +772,7 @@ export function LinkTreeSiteEditor({
                     ? 'Initials (1–2 chars)'
                     : data.avatarMode === 'icon'
                       ? 'Choose Icon'
-                      : 'Avatar Image URL'}
+                      : 'Avatar Photo'}
                 </label>
                 {data.avatarMode === 'icon' ? (
                   <select
@@ -691,15 +786,84 @@ export function LinkTreeSiteEditor({
                       </option>
                     ))}
                   </select>
+                ) : data.avatarMode === 'image' ? (
+                  <div className="space-y-2">
+                    <input
+                      ref={avatarFileRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        handleDirectImageUpload('avatar', e.target.files?.[0]);
+                        e.target.value = '';
+                      }}
+                    />
+
+                    {data.avatarValue.trim() ? (
+                      <div className="flex items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50 p-2 dark:border-zinc-800 dark:bg-zinc-900">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <img
+                            src={data.avatarValue}
+                            alt="Avatar preview"
+                            className="h-9 w-9 shrink-0 rounded-full border border-zinc-200 object-cover dark:border-zinc-700"
+                          />
+                          <div className="min-w-0 text-[11px]">
+                            <div className="font-medium text-zinc-900 dark:text-zinc-100">
+                              {data.avatarValue.startsWith('data:image/')
+                                ? `${estimateDataUrlBytes(data.avatarValue)} B · in QR`
+                                : 'External URL'}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => avatarFileRef.current?.click()}
+                              className="text-zinc-500 underline hover:text-zinc-900 dark:hover:text-zinc-200"
+                            >
+                              Replace photo
+                            </button>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => onChange({ ...data, avatarValue: '' })}
+                          title="Remove avatar"
+                          className="rounded p-1 text-zinc-400 hover:bg-zinc-200/70 hover:text-red-600 dark:hover:bg-zinc-800 dark:hover:text-red-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={uploadingTarget === 'avatar'}
+                        onClick={() => avatarFileRef.current?.click()}
+                        className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-300 bg-zinc-50/70 px-3 py-2.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-500 hover:bg-zinc-100/70 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900/50 dark:text-zinc-300 dark:hover:border-zinc-500 dark:hover:bg-zinc-800"
+                      >
+                        <ImagePlus className="h-3.5 w-3.5" />
+                        {uploadingTarget === 'avatar' ? 'Compressing...' : 'Upload Photo'}
+                      </button>
+                    )}
+
+                    <input
+                      type="url"
+                      placeholder="Or paste image URL (optional)"
+                      value={data.avatarValue.startsWith('data:image/') ? '' : data.avatarValue}
+                      onChange={(e) => onChange({ ...data, avatarValue: e.target.value })}
+                      className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-[11px] focus:border-zinc-950 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950"
+                    />
+                  </div>
                 ) : (
                   <input
-                    type={data.avatarMode === 'image' ? 'url' : 'text'}
-                    maxLength={data.avatarMode === 'initials' ? 2 : 240}
-                    placeholder={data.avatarMode === 'initials' ? 'AM' : 'https://.../avatar.png'}
+                    type="text"
+                    maxLength={2}
+                    placeholder="AM"
                     value={data.avatarValue}
                     onChange={(e) => onChange({ ...data, avatarValue: e.target.value })}
                     className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-2 text-xs focus:border-zinc-950 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950"
                   />
+                )}
+
+                {uploadError && (
+                  <p className="mt-1.5 text-[11px] text-red-600 dark:text-red-400">{uploadError}</p>
                 )}
               </div>
 
