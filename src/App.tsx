@@ -14,6 +14,14 @@ import {
   getPayloadSummaryLabel,
 } from './lib/payloads';
 import { buildLinkTreeUrl, decodeLinkTree, DEFAULT_LINK_TREE } from './lib/link-tree';
+import {
+  buildDeployedLiveUrl,
+  deployLinkTree,
+  fetchDeployedLinkTree,
+  saveDeploymentToLocal,
+  updateDeployedLinkTree,
+  type DeployedLinkTree,
+} from './lib/supabase-trees';
 import { DEFAULT_QR_STYLE } from './lib/presets';
 import { renderQrSvg } from './lib/qr-renderer';
 import { downloadBatchZip } from './lib/qr-export';
@@ -30,9 +38,16 @@ import { LinkTreeSiteEditor } from './components/LinkTreeSiteEditor';
 import { QrScannerModal } from './components/QrScannerModal';
 
 export function App() {
-  // Dedicated standalone Link Tree viewer route: /t#<compressed>
-  if (typeof window !== 'undefined' && window.location.pathname === '/t') {
-    return <LinkTreePage />;
+  if (typeof window !== 'undefined') {
+    // Deployed persistent Link Tree route: /p/<id>
+    const deployedMatch = window.location.pathname.match(/^\/p\/([^/]+)\/?$/);
+    if (deployedMatch) {
+      return <LinkTreePage deployedId={decodeURIComponent(deployedMatch[1])} />;
+    }
+    // Zero-backend compressed Link Tree viewer route: /t#<compressed>
+    if (window.location.pathname === '/t') {
+      return <LinkTreePage />;
+    }
   }
 
   return <StudioApp />;
@@ -53,6 +68,12 @@ function StudioApp() {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [siteEditorOpen, setSiteEditorOpen] = useState(false);
 
+  // Deployed Link Tree state (Supabase free persistent hosting)
+  const [deployed, setDeployed] = useState<DeployedLinkTree | null>(null);
+  const [deploying, setDeploying] = useState(false);
+  const [deployError, setDeployError] = useState<string | null>(null);
+  const [deployedSnapshot, setDeployedSnapshot] = useState<string | null>(null);
+
   // Inline Batch state inside Link or Website (starts with 2 slots when toggled ON)
   const [batchEnabled, setBatchEnabled] = useState(false);
   const [batchItems, setBatchItems] = useState<BatchLinkItem[]>([
@@ -62,9 +83,36 @@ function StudioApp() {
   const [activeBatchIndex, setActiveBatchIndex] = useState(0);
   const [batchProgress, setBatchProgress] = useState<number | null>(null);
 
-  // Support "Edit a copy" link from /t -> /?editTree=<encoded>
+  // Support both "Edit a copy" (/?editTree=<encoded>) and real deployed Edit Link (/?edit=<id>&key=<secret>)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const editId = params.get('edit')?.trim();
+    const editKey = params.get('key')?.trim();
+
+    if (editId && editKey) {
+      setMode('linktree');
+      setContentType('linktree');
+      setDeploying(true);
+      fetchDeployedLinkTree(editId)
+        .then((remote) => {
+          if (remote) {
+            setLinkTreeData(remote);
+            setDeployed({ id: editId, editToken: editKey, updatedAt: '' });
+            setDeployedSnapshot(JSON.stringify(remote));
+            setDeployError(null);
+          } else {
+            setDeployError('Could not load this deployed Link Tree.');
+          }
+        })
+        .catch(() => {
+          setDeployError('Failed to fetch deployed Link Tree.');
+        })
+        .finally(() => {
+          setDeploying(false);
+        });
+      return;
+    }
+
     const editTree = params.get('editTree');
     if (editTree) {
       const decoded = decodeLinkTree(editTree);
@@ -147,7 +195,61 @@ function StudioApp() {
     }
   };
 
-  const linkTreeUrl = useMemo(() => buildLinkTreeUrl(linkTreeData), [linkTreeData]);
+  const handleDeploy = async (customSlug?: string) => {
+    setDeploying(true);
+    setDeployError(null);
+    try {
+      const res = await deployLinkTree(linkTreeData, customSlug);
+      setDeployed(res);
+      setDeployedSnapshot(JSON.stringify(linkTreeData));
+      saveDeploymentToLocal(res, linkTreeData.name);
+      window.history.replaceState(
+        {},
+        '',
+        `/?edit=${encodeURIComponent(res.id)}&key=${encodeURIComponent(res.editToken)}`,
+      );
+    } catch (err) {
+      setDeployError(err instanceof Error ? err.message : 'Failed to deploy Link Tree');
+    } finally {
+      setDeploying(false);
+    }
+  };
+
+  const handleUpdateDeployed = async () => {
+    if (!deployed) return;
+    setDeploying(true);
+    setDeployError(null);
+    try {
+      const res = await updateDeployedLinkTree(deployed.id, deployed.editToken, linkTreeData);
+      const updated: DeployedLinkTree = { ...deployed, updatedAt: res.updatedAt };
+      setDeployed(updated);
+      setDeployedSnapshot(JSON.stringify(linkTreeData));
+      saveDeploymentToLocal(updated, linkTreeData.name);
+    } catch (err) {
+      setDeployError(err instanceof Error ? err.message : 'Failed to update deployed Link Tree');
+    } finally {
+      setDeploying(false);
+    }
+  };
+
+  const handleDetachDeployed = () => {
+    setDeployed(null);
+    setDeployedSnapshot(null);
+    setDeployError(null);
+    window.history.replaceState({}, '', '/');
+  };
+
+  const dirtySinceDeploy = useMemo(() => {
+    if (!deployed || deployedSnapshot === null) return false;
+    return JSON.stringify(linkTreeData) !== deployedSnapshot;
+  }, [deployed, deployedSnapshot, linkTreeData]);
+
+  // Use short permanent /p/<id> URL in QR when deployed; otherwise compact /t#... URL
+  const linkTreeUrl = useMemo(
+    () => (deployed ? buildDeployedLiveUrl(deployed.id) : buildLinkTreeUrl(linkTreeData)),
+    [deployed, linkTreeData],
+  );
+
   const activeContentType: QrContentType = mode === 'linktree' ? 'linktree' : contentType;
   const isInlineBatch = mode === 'studio' && contentType === 'url' && batchEnabled;
 
@@ -199,7 +301,7 @@ function StudioApp() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [render.svg, render.width, render.height, rawPayload, style.fgColor, style.bgColor, style.bgTransparent]);
+  }, [render.svg, render.width, render.height, render.moduleCount, rawPayload, style.fgColor, style.bgColor, style.bgTransparent]);
 
   const exportBaseName = useMemo(
     () => getPayloadSummaryLabel(activeContentType, content, linkTreeData.name),
@@ -261,7 +363,7 @@ function StudioApp() {
   };
 
   const handleLoadDecoded = (decodedText: string) => {
-    const treeMatch = decodedText.match(/\/t#([A-Za-z0-9_-]+)/);
+    const treeMatch = decodedText.match(/\/t#([A-Za-z0-9_.-]+)/);
     if (treeMatch) {
       const parsed = decodeLinkTree(treeMatch[1]);
       if (parsed) {
@@ -313,6 +415,13 @@ function StudioApp() {
                   onChange={setLinkTreeData}
                   generatedUrl={linkTreeUrl}
                   onOpenSiteEditor={() => setSiteEditorOpen(true)}
+                  deployed={deployed}
+                  deploying={deploying}
+                  deployError={deployError}
+                  dirtySinceDeploy={dirtySinceDeploy}
+                  onDeploy={handleDeploy}
+                  onUpdateDeployed={handleUpdateDeployed}
+                  onDetachDeployed={handleDetachDeployed}
                 />
               ) : (
                 <div className="border-t border-zinc-200 pt-4 dark:border-zinc-800">

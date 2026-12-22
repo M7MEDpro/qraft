@@ -107,6 +107,25 @@ export function LinkTreeSiteEditor({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const avatarFileRef = useRef<HTMLInputElement>(null);
   const coverFileRef = useRef<HTMLInputElement>(null);
+  const linkFileRefs = useRef<Record<number, HTMLInputElement | null>>({});
+
+  const handleCustomLinkLogo = async (idx: number, file: File | undefined) => {
+    if (!file) return;
+    try {
+      const res = await compressImageForQr(file, {
+        maxWidth: 64,
+        maxHeight: 64,
+        cropSquare: true,
+        maxBytes: 2400,
+      });
+      const links = data.links.map((l, i) =>
+        i === idx ? { ...l, icon: 'custom', customIcon: res.dataUrl } : l,
+      );
+      onChange({ ...data, links });
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Failed to process logo');
+    }
+  };
 
   const handleDirectImageUpload = async (target: 'avatar' | 'cover', file: File | undefined) => {
     if (!file) return;
@@ -960,6 +979,7 @@ export function LinkTreeSiteEditor({
                             {ic.label}
                           </option>
                         ))}
+                        <option value="custom">Custom Logo</option>
                       </select>
                       <input
                         type="text"
@@ -1021,6 +1041,49 @@ export function LinkTreeSiteEditor({
                         <Trash2 className="h-3 w-3" />
                       </button>
                     </div>
+                    {item.icon === 'custom' && (
+                      <div className="flex items-center gap-1.5 border-t border-zinc-200/80 pt-1.5 dark:border-zinc-800">
+                        <input
+                          ref={(el) => {
+                            linkFileRefs.current[idx] = el;
+                          }}
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            handleCustomLinkLogo(idx, e.target.files?.[0]);
+                            e.target.value = '';
+                          }}
+                        />
+                        {item.customIcon && (
+                          <img
+                            src={item.customIcon}
+                            alt=""
+                            className="h-6 w-6 shrink-0 rounded border border-zinc-200 bg-white object-contain dark:border-zinc-700"
+                          />
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => linkFileRefs.current[idx]?.click()}
+                          className="inline-flex shrink-0 items-center gap-1 rounded border border-zinc-200 bg-white px-2 py-1 text-[10px] font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                        >
+                          <ImagePlus className="h-3 w-3" />
+                          {item.customIcon ? 'Replace' : 'Upload'}
+                        </button>
+                        <input
+                          type="url"
+                          placeholder="Or URL"
+                          value={item.customIcon?.startsWith('data:image/') ? '' : item.customIcon || ''}
+                          onChange={(e) => {
+                            const links = data.links.map((l, i) =>
+                              i === idx ? { ...l, customIcon: e.target.value } : l,
+                            );
+                            onChange({ ...data, links });
+                          }}
+                          className="min-w-0 flex-1 rounded border border-zinc-200 bg-white px-2 py-1 text-[10px] dark:border-zinc-800 dark:bg-zinc-950"
+                        />
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

@@ -237,6 +237,7 @@ export interface LinkTreeItem {
   title: string;
   url: string;
   icon: string;
+  customIcon?: string;
 }
 
 export interface LinkTreeData {

@@ -330,24 +330,32 @@ export function LinkTreeView({
                   className={`group flex items-center justify-between gap-3 px-4 py-3 transition-transform active:scale-[0.99] ${radiusCls}`}
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
-                      style={{
-                        backgroundColor: `${st.btnTextColor}14`,
-                        color: st.btnTextColor,
-                      }}
-                    >
-                      <svg
-                        viewBox="0 0 24 24"
-                        className="h-4 w-4"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.9"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        dangerouslySetInnerHTML={{ __html: ic.svg }}
+                    {item.icon === 'custom' && item.customIcon?.trim() ? (
+                      <img
+                        src={item.customIcon.trim()}
+                        alt=""
+                        className="h-7 w-7 shrink-0 rounded-lg object-contain"
                       />
-                    </span>
+                    ) : (
+                      <span
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
+                        style={{
+                          backgroundColor: `${st.btnTextColor}14`,
+                          color: st.btnTextColor,
+                        }}
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          className="h-4 w-4"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.9"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          dangerouslySetInnerHTML={{ __html: ic.svg }}
+                        />
+                      </span>
+                    )}
                     <span className="truncate text-sm font-medium">
                       {item.title.trim() || item.url.trim()}
                     </span>

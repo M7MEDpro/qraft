@@ -1,30 +1,63 @@
 import { useEffect, useState } from 'react';
 import { Check, Pencil, Share2 } from 'lucide-react';
 import { parseLinkTreeFromLocation } from '../lib/link-tree';
+import { fetchDeployedLinkTree } from '../lib/supabase-trees';
 import { relativeLuminance } from '../lib/qr-verify';
+import type { LinkTreeData } from '../types/qr';
 import { LinkTreeView } from './LinkTreeView';
 
-export function LinkTreePage() {
+interface LinkTreePageProps {
+  deployedId?: string;
+}
+
+export function LinkTreePage({ deployedId }: LinkTreePageProps) {
   const [parsed, setParsed] = useState(() => parseLinkTreeFromLocation());
+  const [deployedData, setDeployedData] = useState<LinkTreeData | null>(null);
+  const [loading, setLoading] = useState(Boolean(deployedId));
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
+    if (!deployedId) return;
+    let cancelled = false;
+    setLoading(true);
+    fetchDeployedLinkTree(deployedId)
+      .then((res) => {
+        if (!cancelled) {
+          setDeployedData(res);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setDeployedData(null);
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [deployedId]);
+
+  useEffect(() => {
+    if (deployedId) return;
     const onHashChange = () => setParsed(parseLinkTreeFromLocation());
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  }, [deployedId]);
+
+  const activeData = deployedId ? deployedData : parsed.data;
 
   useEffect(() => {
-    if (parsed.data?.name) {
-      document.title = `${parsed.data.name} — Links`;
+    if (activeData?.name) {
+      document.title = `${activeData.name} — Links`;
     }
-  }, [parsed.data?.name]);
+  }, [activeData?.name]);
 
   const handleShare = async () => {
     const url = window.location.href;
     if (navigator.share) {
       try {
-        await navigator.share({ title: parsed.data?.name || 'Links', url });
+        await navigator.share({ title: activeData?.name || 'Links', url });
         return;
       } catch {
         // User cancelled or unsupported — fall through to copy
@@ -35,7 +68,15 @@ export function LinkTreePage() {
     setTimeout(() => setCopied(false), 1800);
   };
 
-  if (!parsed.data) {
+  if (loading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#FAFAFA] text-xs text-zinc-500 dark:bg-[#09090B] dark:text-zinc-400">
+        Loading...
+      </main>
+    );
+  }
+
+  if (!activeData) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center bg-[#FAFAFA] px-4 text-center text-zinc-900 dark:bg-[#09090B] dark:text-zinc-100">
         <h1 className="text-lg font-semibold">Link Tree not found</h1>
@@ -52,7 +93,7 @@ export function LinkTreePage() {
     );
   }
 
-  const isDark = relativeLuminance(parsed.data.style.bgColor) < 0.35;
+  const isDark = relativeLuminance(activeData.style?.bgColor || '#FAFAFA') < 0.35;
 
   return (
     <div className="relative min-h-screen">
@@ -72,7 +113,7 @@ export function LinkTreePage() {
         </button>
       </div>
 
-      <LinkTreeView data={parsed.data} />
+      <LinkTreeView data={activeData} />
 
       {/* Discreet Footer */}
       <footer
@@ -83,14 +124,18 @@ export function LinkTreePage() {
         <a href="/" className="hover:underline">
           Built with Qraft
         </a>
-        <span>·</span>
-        <a
-          href={`/?editTree=${encodeURIComponent(parsed.rawEncoded)}`}
-          className="inline-flex items-center gap-1 hover:underline"
-        >
-          <Pencil className="h-3 w-3" />
-          Edit a copy
-        </a>
+        {!deployedId && parsed.rawEncoded && (
+          <>
+            <span>·</span>
+            <a
+              href={`/?editTree=${encodeURIComponent(parsed.rawEncoded)}`}
+              className="inline-flex items-center gap-1 hover:underline"
+            >
+              <Pencil className="h-3 w-3" />
+              Edit a copy
+            </a>
+          </>
+        )}
       </footer>
     </div>
   );

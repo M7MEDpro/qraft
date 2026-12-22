@@ -182,7 +182,7 @@ interface CompactTreeWire {
   t?: LinkTreeTheme;
   a?: string;
   s?: CompactStyleWire;
-  l: [string, string, string][];
+  l: ([string, string, string] | [string, string, string, string])[];
 }
 
 const VALID_THEMES: LinkTreeTheme[] = ['light', 'dark', 'stone', 'contrast'];
@@ -305,12 +305,16 @@ function wireToLinkTreeData(
     accent: isHex(wire.a) ? wire.a : '#18181B',
     style,
     links: wire.l
-      .filter((row): row is [string, string, string] => Array.isArray(row) && row.length >= 2)
+      .filter(
+        (row): row is [string, string, string] | [string, string, string, string] =>
+          Array.isArray(row) && row.length >= 2,
+      )
       .map((row, idx) => ({
         id: `link-${idx}-${Date.now()}`,
         title: String(row[0] ?? ''),
         url: String(row[1] ?? ''),
         icon: String(row[2] ?? 'link'),
+        ...(typeof row[3] === 'string' && row[3] ? { customIcon: row[3] } : {}),
       })),
   };
 }
@@ -333,7 +337,11 @@ export function encodeLinkTree(data: LinkTreeData): string {
     n: data.name.trim(),
     l: data.links
       .filter((item) => item.title.trim() || item.url.trim())
-      .map((item) => [item.title.trim(), item.url.trim(), item.icon || 'link']),
+      .map((item) =>
+        item.icon === 'custom' && item.customIcon?.trim()
+          ? [item.title.trim(), item.url.trim(), item.icon, item.customIcon.trim()]
+          : [item.title.trim(), item.url.trim(), item.icon || 'link'],
+      ),
   };
   if (data.bio.trim()) wire.b = data.bio.trim();
   if (data.avatarMode !== 'initials') wire.m = modeMap[data.avatarMode];
