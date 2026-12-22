@@ -41,9 +41,10 @@ export function LinkTreeView({
   selectedZone = null,
   onSelectZone,
 }: LinkTreeViewProps) {
-  const st = data.style ?? DEFAULT_LINK_TREE_STYLE;
+  const st = { ...DEFAULT_LINK_TREE_STYLE, ...(data.style ?? {}) };
   const fonts = FONT_STACKS[st.font] ?? FONT_STACKS.sans;
-  const isDarkBg = relativeLuminance(st.bgColor) < 0.35;
+  const hasBgImage = st.bgMode === 'image' && Boolean(st.bgImage?.trim());
+  const isDarkBg = hasBgImage ? true : relativeLuminance(st.bgColor) < 0.35;
 
   const initials =
     data.avatarValue.trim().slice(0, 2).toUpperCase() ||
@@ -58,7 +59,7 @@ export function LinkTreeView({
 
   const iconDef = getVectorIcon(data.avatarValue || 'link');
 
-  // Background CSS (Solid or Linear Gradient + optional Dots/Grid pattern)
+  // Background CSS (Solid, Linear Gradient, or Photo)
   const bgStyle: CSSProperties = {
     fontFamily: fonts.body,
     color: st.textColor,
@@ -92,8 +93,19 @@ export function LinkTreeView({
 
   const avatarRadiusCls = st.avatarShape === 'rounded' ? 'rounded-2xl' : 'rounded-full';
   const isLeft = st.align === 'left';
+  const isGrid = st.layout === 'grid';
 
-  const getButtonInlineStyle = (): CSSProperties => {
+  const getButtonInlineStyle = (highlighted?: boolean): CSSProperties => {
+    if (highlighted) {
+      const accentColor = data.accent || '#18181B';
+      const ink = relativeLuminance(accentColor) < 0.45 ? '#FFFFFF' : '#09090B';
+      return {
+        backgroundColor: accentColor,
+        color: ink,
+        borderColor: accentColor,
+        borderWidth: '1.5px',
+      };
+    }
     if (st.btnStyle === 'outline') {
       return {
         backgroundColor: 'transparent',
@@ -104,10 +116,20 @@ export function LinkTreeView({
     }
     if (st.btnStyle === 'soft') {
       return {
-        backgroundColor: isDarkBg ? 'rgba(255,255,255,0.1)' : `${data.accent || '#18181B'}14`,
+        backgroundColor: isDarkBg ? 'rgba(255,255,255,0.12)' : `${data.accent || '#18181B'}14`,
         color: st.btnTextColor,
         borderColor: 'transparent',
         borderWidth: '1px',
+      };
+    }
+    if (st.btnStyle === 'glass') {
+      return {
+        backgroundColor: isDarkBg ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.65)',
+        color: isDarkBg ? '#FFFFFF' : st.btnTextColor,
+        borderColor: isDarkBg ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.75)',
+        borderWidth: '1px',
+        backdropFilter: 'blur(12px)',
+        WebkitBackdropFilter: 'blur(12px)',
       };
     }
     if (st.btnStyle === 'shadow') {
@@ -158,15 +180,33 @@ export function LinkTreeView({
   return (
     <div
       style={bgStyle}
-      onClick={
-        editorMode
-          ? () => onSelectZone?.('background')
-          : undefined
-      }
+      onClick={editorMode ? () => onSelectZone?.('background') : undefined}
       className={`relative flex w-full flex-col items-center overflow-hidden ${
         compact ? 'min-h-[420px]' : 'min-h-screen'
       } ${editorMode ? 'cursor-pointer select-none' : ''}`}
     >
+      {/* Full-Bleed Photo Background with Optional Blur & Readability Overlay */}
+      {hasBgImage && (
+        <>
+          <div
+            aria-hidden="true"
+            style={{
+              backgroundImage: `url("${st.bgImage.trim()}")`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              filter: st.bgBlur > 0 ? `blur(${st.bgBlur}px)` : undefined,
+              transform: st.bgBlur > 0 ? 'scale(1.06)' : undefined,
+            }}
+            className="pointer-events-none absolute inset-0"
+          />
+          <div
+            aria-hidden="true"
+            style={{ backgroundColor: `rgba(0,0,0,${st.bgOverlay / 100})` }}
+            className="pointer-events-none absolute inset-0"
+          />
+        </>
+      )}
+
       {/* Subtle Pattern Overlay */}
       {patternStyle && (
         <div
@@ -220,12 +260,15 @@ export function LinkTreeView({
               src={data.avatarValue.trim()}
               alt={data.name || 'Profile avatar'}
               className={`h-16 w-16 border-2 object-cover shadow-xs ${avatarRadiusCls}`}
-              style={{ borderColor: st.bgColor }}
+              style={{ borderColor: hasBgImage ? 'rgba(255,255,255,0.4)' : st.bgColor }}
             />
           ) : data.avatarMode === 'icon' ? (
             <div
               className={`flex h-16 w-16 items-center justify-center border-2 text-white shadow-xs ${avatarRadiusCls}`}
-              style={{ backgroundColor: data.accent || '#18181B', borderColor: st.bgColor }}
+              style={{
+                backgroundColor: data.accent || '#18181B',
+                borderColor: hasBgImage ? 'rgba(255,255,255,0.4)' : st.bgColor,
+              }}
             >
               <svg
                 viewBox="0 0 24 24"
@@ -241,7 +284,10 @@ export function LinkTreeView({
           ) : (
             <div
               className={`flex h-16 w-16 items-center justify-center border-2 text-lg font-semibold tracking-tight text-white shadow-xs ${avatarRadiusCls}`}
-              style={{ backgroundColor: data.accent || '#18181B', borderColor: st.bgColor }}
+              style={{
+                backgroundColor: data.accent || '#18181B',
+                borderColor: hasBgImage ? 'rgba(255,255,255,0.4)' : st.bgColor,
+              }}
             >
               {initials}
             </div>
@@ -282,7 +328,7 @@ export function LinkTreeView({
           )}
         </div>
 
-        {/* Links */}
+        {/* Links (List or 2-Col Grid) */}
         <div
           onClick={
             editorMode
@@ -292,7 +338,7 @@ export function LinkTreeView({
                 }
               : undefined
           }
-          className={`mt-6 space-y-2.5 ${zoneRingCls('buttons')} p-1`}
+          className={`mt-6 ${isGrid ? 'grid grid-cols-2 gap-2.5' : 'space-y-2.5'} ${zoneRingCls('buttons')} p-1`}
         >
           {editorMode && selectedZone === 'buttons' && (
             <span className="absolute -top-2.5 right-2 rounded bg-blue-600 px-1.5 py-0.5 text-[9px] font-semibold tracking-wide text-white uppercase">
@@ -302,7 +348,7 @@ export function LinkTreeView({
           {visibleLinks.length === 0 ? (
             <div
               style={{ color: st.subtextColor, borderColor: st.btnBorderColor }}
-              className="rounded-xl border border-dashed px-4 py-8 text-center text-xs"
+              className={`${isGrid ? 'col-span-2' : ''} rounded-xl border border-dashed px-4 py-8 text-center text-xs`}
             >
               Add links to populate this page.
             </div>
@@ -310,7 +356,8 @@ export function LinkTreeView({
             visibleLinks.map((item) => {
               const ic = getVectorIcon(item.icon);
               const href = normalizeExternalHref(item.url);
-              const btnInline = getButtonInlineStyle();
+              const btnInline = getButtonInlineStyle(item.highlight);
+              const iconColor = (btnInline.color as string) || st.btnTextColor;
               return (
                 <a
                   key={item.id}
@@ -327,9 +374,17 @@ export function LinkTreeView({
                       : undefined
                   }
                   style={btnInline}
-                  className={`group flex items-center justify-between gap-3 px-4 py-3 transition-transform active:scale-[0.99] ${radiusCls}`}
+                  className={`group flex transition-transform active:scale-[0.99] ${radiusCls} ${
+                    isGrid
+                      ? 'flex-col items-center justify-center gap-2 px-3 py-4 text-center'
+                      : 'items-center justify-between gap-3 px-4 py-3'
+                  }`}
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div
+                    className={`flex min-w-0 items-center ${
+                      isGrid ? 'flex-col gap-2' : 'gap-3'
+                    }`}
+                  >
                     {item.icon === 'custom' && item.customIcon?.trim() ? (
                       <img
                         src={item.customIcon.trim()}
@@ -340,8 +395,8 @@ export function LinkTreeView({
                       <span
                         className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
                         style={{
-                          backgroundColor: `${st.btnTextColor}14`,
-                          color: st.btnTextColor,
+                          backgroundColor: `${iconColor}18`,
+                          color: iconColor,
                         }}
                       >
                         <svg
@@ -356,14 +411,16 @@ export function LinkTreeView({
                         />
                       </span>
                     )}
-                    <span className="truncate text-sm font-medium">
+                    <span className={`truncate font-medium ${isGrid ? 'max-w-full text-xs' : 'text-sm'}`}>
                       {item.title.trim() || item.url.trim()}
                     </span>
                   </div>
-                  <ArrowUpRight
-                    className="h-4 w-4 shrink-0 opacity-55 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                    strokeWidth={1.8}
-                  />
+                  {!isGrid && (
+                    <ArrowUpRight
+                      className="h-4 w-4 shrink-0 opacity-55 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                      strokeWidth={1.8}
+                    />
+                  )}
                 </a>
               );
             })

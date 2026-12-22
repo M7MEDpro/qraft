@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
-import { Check, Pencil, Share2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Check, Pencil, QrCode, Share2, X } from 'lucide-react';
 import { parseLinkTreeFromLocation } from '../lib/link-tree';
 import { fetchDeployedLinkTree } from '../lib/supabase-trees';
 import { relativeLuminance } from '../lib/qr-verify';
+import { renderQrSvg } from '../lib/qr-renderer';
+import { DEFAULT_QR_STYLE } from '../lib/presets';
 import type { LinkTreeData } from '../types/qr';
 import { LinkTreeView } from './LinkTreeView';
 
@@ -15,6 +17,7 @@ export function LinkTreePage({ deployedId }: LinkTreePageProps) {
   const [deployedData, setDeployedData] = useState<LinkTreeData | null>(null);
   const [loading, setLoading] = useState(Boolean(deployedId));
   const [copied, setCopied] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
 
   useEffect(() => {
     if (!deployedId) return;
@@ -52,6 +55,15 @@ export function LinkTreePage({ deployedId }: LinkTreePageProps) {
       document.title = `${activeData.name} — Links`;
     }
   }, [activeData?.name]);
+
+  const pageQrSvg = useMemo(() => {
+    if (!qrOpen || typeof window === 'undefined') return '';
+    return renderQrSvg(window.location.href, {
+      ...DEFAULT_QR_STYLE,
+      margin: 2,
+      ecc: 'M',
+    }).svg;
+  }, [qrOpen]);
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -93,20 +105,29 @@ export function LinkTreePage({ deployedId }: LinkTreePageProps) {
     );
   }
 
-  const isDark = relativeLuminance(activeData.style?.bgColor || '#FAFAFA') < 0.35;
+  const hasBgImage = activeData.style?.bgMode === 'image' && Boolean(activeData.style?.bgImage?.trim());
+  const isDark = hasBgImage || relativeLuminance(activeData.style?.bgColor || '#FAFAFA') < 0.35;
+
+  const pillCls = isDark
+    ? 'border-white/15 bg-black/40 text-white hover:bg-black/60'
+    : 'border-black/10 bg-white/85 text-zinc-800 hover:bg-white';
 
   return (
     <div className="relative min-h-screen">
-      {/* Subtle Share Button */}
+      {/* Top-Right Floating QR + Share Buttons */}
       <div className="fixed top-4 right-4 z-20 flex items-center gap-1.5">
         <button
           type="button"
+          onClick={() => setQrOpen(true)}
+          aria-label="Show QR code for this page"
+          className={`flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-sm transition-colors ${pillCls}`}
+        >
+          <QrCode className="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
           onClick={handleShare}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium backdrop-blur-sm transition-colors ${
-            isDark
-              ? 'border-white/15 bg-black/40 text-white hover:bg-black/60'
-              : 'border-black/10 bg-white/85 text-zinc-800 hover:bg-white'
-          }`}
+          className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium backdrop-blur-sm transition-colors ${pillCls}`}
         >
           {copied ? <Check className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
           {copied ? 'Link copied' : 'Share'}
@@ -137,6 +158,40 @@ export function LinkTreePage({ deployedId }: LinkTreePageProps) {
           </>
         )}
       </footer>
+
+      {/* In-Person Share QR Modal */}
+      {qrOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          onClick={() => setQrOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Page QR Code"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[280px] rounded-2xl bg-white p-5 text-center shadow-2xl"
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <span className="truncate text-sm font-semibold text-zinc-950">
+                {activeData.name || 'Link Tree'}
+              </span>
+              <button
+                type="button"
+                onClick={() => setQrOpen(false)}
+                aria-label="Close QR modal"
+                className="rounded-md p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div
+              className="mx-auto w-full max-w-[220px] [&>svg]:h-auto [&>svg]:w-full"
+              dangerouslySetInnerHTML={{ __html: pageQrSvg }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

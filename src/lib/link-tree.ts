@@ -8,6 +8,7 @@ import type {
   LinkTreeCoverStyle,
   LinkTreeData,
   LinkTreeFont,
+  LinkTreeLayout,
   LinkTreePattern,
   LinkTreeStyle,
   LinkTreeTheme,
@@ -18,6 +19,9 @@ export const DEFAULT_LINK_TREE_STYLE: LinkTreeStyle = {
   bgColor: '#FAFAFA',
   bgColor2: '#E4E4E7',
   bgAngle: 145,
+  bgImage: '',
+  bgBlur: 0,
+  bgOverlay: 35,
   pattern: 'none',
   textColor: '#09090B',
   subtextColor: '#71717A',
@@ -28,6 +32,7 @@ export const DEFAULT_LINK_TREE_STYLE: LinkTreeStyle = {
   btnBorderColor: '#E4E4E7',
   font: 'sans',
   align: 'center',
+  layout: 'list',
   avatarShape: 'circle',
   coverStyle: 'none',
   coverImage: '',
@@ -159,6 +164,9 @@ interface CompactStyleWire {
   bg?: string;
   b2?: string;
   ba?: number;
+  bi?: string;
+  bl?: number;
+  bo?: number;
   pt?: LinkTreePattern;
   tc?: string;
   sc?: string;
@@ -169,6 +177,7 @@ interface CompactStyleWire {
   bb?: string;
   fn?: LinkTreeFont;
   al?: LinkTreeAlign;
+  ly?: LinkTreeLayout;
   as?: LinkTreeAvatarShape;
   cs?: LinkTreeCoverStyle;
   ci?: string;
@@ -265,15 +274,25 @@ function wireToLinkTreeData(
   const s = wire.s;
   const style: LinkTreeStyle = {
     ...baseStyle,
-    bgMode: s?.bm === 'gradient' ? 'gradient' : baseStyle.bgMode,
+    bgMode:
+      s?.bm === 'gradient' || s?.bm === 'image' || s?.bm === 'solid'
+        ? s.bm
+        : baseStyle.bgMode,
     bgColor: isHex(s?.bg) ? s.bg : baseStyle.bgColor,
     bgColor2: isHex(s?.b2) ? s.b2 : baseStyle.bgColor2,
     bgAngle: typeof s?.ba === 'number' ? s.ba : baseStyle.bgAngle,
+    bgImage: typeof s?.bi === 'string' ? s.bi : baseStyle.bgImage,
+    bgBlur: typeof s?.bl === 'number' ? s.bl : baseStyle.bgBlur,
+    bgOverlay: typeof s?.bo === 'number' ? s.bo : baseStyle.bgOverlay,
     pattern: s?.pt === 'dots' || s?.pt === 'grid' ? s.pt : baseStyle.pattern,
     textColor: isHex(s?.tc) ? s.tc : baseStyle.textColor,
     subtextColor: isHex(s?.sc) ? s.sc : baseStyle.subtextColor,
     btnStyle:
-      s?.bs === 'outline' || s?.bs === 'soft' || s?.bs === 'shadow' || s?.bs === 'fill'
+      s?.bs === 'outline' ||
+      s?.bs === 'soft' ||
+      s?.bs === 'shadow' ||
+      s?.bs === 'glass' ||
+      s?.bs === 'fill'
         ? s.bs
         : baseStyle.btnStyle,
     btnRadius:
@@ -288,6 +307,7 @@ function wireToLinkTreeData(
         ? s.fn
         : baseStyle.font,
     align: s?.al === 'left' || s?.al === 'center' ? s.al : baseStyle.align,
+    layout: s?.ly === 'grid' || s?.ly === 'list' ? s.ly : baseStyle.layout,
     avatarShape: s?.as === 'rounded' || s?.as === 'circle' ? s.as : baseStyle.avatarShape,
     coverStyle:
       s?.cs === 'accent' || s?.cs === 'gradient' || s?.cs === 'image' || s?.cs === 'none'
@@ -355,6 +375,9 @@ export function encodeLinkTree(data: LinkTreeData): string {
   if (st.bgColor.toUpperCase() !== d.bgColor) s.bg = st.bgColor;
   if (st.bgMode === 'gradient' && st.bgColor2.toUpperCase() !== d.bgColor2) s.b2 = st.bgColor2;
   if (st.bgMode === 'gradient' && st.bgAngle !== d.bgAngle) s.ba = st.bgAngle;
+  if (st.bgMode === 'image' && st.bgImage.trim()) s.bi = st.bgImage.trim();
+  if (st.bgMode === 'image' && st.bgBlur !== d.bgBlur) s.bl = st.bgBlur;
+  if (st.bgMode === 'image' && st.bgOverlay !== d.bgOverlay) s.bo = st.bgOverlay;
   if (st.pattern !== d.pattern) s.pt = st.pattern;
   if (st.textColor.toUpperCase() !== d.textColor) s.tc = st.textColor;
   if (st.subtextColor.toUpperCase() !== d.subtextColor) s.sc = st.subtextColor;
@@ -365,6 +388,7 @@ export function encodeLinkTree(data: LinkTreeData): string {
   if (st.btnBorderColor.toUpperCase() !== d.btnBorderColor) s.bb = st.btnBorderColor;
   if (st.font !== d.font) s.fn = st.font;
   if (st.align !== d.align) s.al = st.align;
+  if (st.layout !== d.layout) s.ly = st.layout;
   if (st.avatarShape !== d.avatarShape) s.as = st.avatarShape;
   if (st.coverStyle !== d.coverStyle) s.cs = st.coverStyle;
   if (!coverBin && st.coverStyle === 'image' && st.coverImage.trim()) s.ci = st.coverImage.trim();

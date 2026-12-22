@@ -17,6 +17,7 @@ import {
   RotateCcw,
   Smartphone,
   Square,
+  Star,
   Trash2,
   Type,
 } from 'lucide-react';
@@ -49,7 +50,6 @@ type EditorTool = 'templates' | 'background' | 'buttons' | 'text' | 'header' | '
 
 const BG_SWATCHES = [
   '#FAFAFA',
-  '#FFFFFF',
   '#F4F1EA',
   '#ECFDF5',
   '#EFF6FF',
@@ -58,6 +58,7 @@ const BG_SWATCHES = [
   '#0F172A',
   '#1C1917',
   '#064E3B',
+  '#1E1B4B',
 ];
 
 function SwatchColorInput({
@@ -103,11 +104,30 @@ export function LinkTreeSiteEditor({
   const [tool, setTool] = useState<EditorTool>('templates');
   const [viewport, setViewport] = useState<'mobile' | 'desktop'>('mobile');
   const [selectedZone, setSelectedZone] = useState<LinkTreeEditorZone | null>(null);
-  const [uploadingTarget, setUploadingTarget] = useState<'avatar' | 'cover' | null>(null);
+  const [uploadingTarget, setUploadingTarget] = useState<'avatar' | 'cover' | 'bg' | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const avatarFileRef = useRef<HTMLInputElement>(null);
   const coverFileRef = useRef<HTMLInputElement>(null);
+  const bgFileRef = useRef<HTMLInputElement>(null);
   const linkFileRefs = useRef<Record<number, HTMLInputElement | null>>({});
+
+  const handleBgImageUpload = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadingTarget('bg');
+    setUploadError(null);
+    try {
+      const res = await compressImageForQr(file, {
+        maxWidth: 420,
+        maxHeight: 720,
+        maxBytes: 28000,
+      });
+      patchStyle({ bgMode: 'image', bgImage: res.dataUrl });
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Failed to process background');
+    } finally {
+      setUploadingTarget(null);
+    }
+  };
 
   const handleCustomLinkLogo = async (idx: number, file: File | undefined) => {
     if (!file) return;
@@ -405,76 +425,170 @@ export function LinkTreeSiteEditor({
             <div className="space-y-4">
               <h2 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Background</h2>
 
-              <div className="grid grid-cols-2 gap-1.5">
-                {(['solid', 'gradient'] as const).map((m) => (
+              <div className="grid grid-cols-3 gap-1.5">
+                {(['solid', 'gradient', 'image'] as const).map((m) => (
                   <button
                     key={m}
                     type="button"
                     onClick={() => patchStyle({ bgMode: m })}
-                    className={`rounded-lg border py-1.5 text-xs font-medium capitalize transition-colors ${
+                    className={`rounded-lg border py-1.5 text-xs font-medium transition-colors ${
                       st.bgMode === m
                         ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
                         : 'border-zinc-200 bg-white text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400'
                     }`}
                   >
-                    {m}
+                    {m === 'solid' ? 'Solid' : m === 'gradient' ? 'Gradient' : 'Photo'}
                   </button>
                 ))}
               </div>
 
-              <div className="grid grid-cols-1 gap-3">
-                <SwatchColorInput
-                  label={st.bgMode === 'gradient' ? 'Start Color' : 'Background Color'}
-                  value={st.bgColor}
-                  onChange={(bgColor) => patchStyle({ bgColor })}
-                />
-                {st.bgMode === 'gradient' && (
-                  <>
-                    <SwatchColorInput
-                      label="End Color"
-                      value={st.bgColor2}
-                      onChange={(bgColor2) => patchStyle({ bgColor2 })}
-                    />
-                    <div>
-                      <div className="mb-1 flex justify-between text-[11px]">
-                        <span className="font-medium text-zinc-500">Angle</span>
-                        <span className="font-mono text-zinc-500">{st.bgAngle}°</span>
-                      </div>
-                      <input
-                        type="range"
-                        min={0}
-                        max={360}
-                        step={5}
-                        value={st.bgAngle}
-                        onChange={(e) => patchStyle({ bgAngle: Number(e.target.value) })}
-                        className="w-full"
-                      />
-                    </div>
-                  </>
-                )}
-              </div>
+              {st.bgMode === 'image' ? (
+                <div className="space-y-3">
+                  <input
+                    ref={bgFileRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      handleBgImageUpload(e.target.files?.[0]);
+                      e.target.value = '';
+                    }}
+                  />
 
-              <div>
-                <span className="mb-1.5 block text-[11px] font-medium text-zinc-500">
-                  Quick Swatches
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {BG_SWATCHES.map((hex) => (
+                  {st.bgImage?.trim() ? (
+                    <div className="flex items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50 p-2 dark:border-zinc-800 dark:bg-zinc-900">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <img
+                          src={st.bgImage}
+                          alt="Background preview"
+                          className="h-12 w-9 shrink-0 rounded border border-zinc-200 object-cover dark:border-zinc-700"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => bgFileRef.current?.click()}
+                          className="text-xs font-medium text-zinc-700 underline hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-zinc-100"
+                        >
+                          Replace Photo
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => patchStyle({ bgImage: '' })}
+                        title="Remove background photo"
+                        className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-200/70 hover:text-red-600 dark:hover:bg-zinc-800 dark:hover:text-red-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ) : (
                     <button
-                      key={hex}
                       type="button"
-                      onClick={() => patchStyle({ bgColor: hex })}
-                      title={hex}
-                      className={`h-7 w-7 rounded-md border transition-transform hover:scale-110 ${
-                        st.bgColor.toUpperCase() === hex
-                          ? 'ring-2 ring-zinc-950 ring-offset-2 dark:ring-zinc-100 dark:ring-offset-[#111113]'
-                          : 'border-zinc-300 dark:border-zinc-700'
-                      }`}
-                      style={{ backgroundColor: hex }}
+                      disabled={uploadingTarget === 'bg'}
+                      onClick={() => bgFileRef.current?.click()}
+                      className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-300 bg-zinc-50/70 px-3 py-3 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-500 hover:bg-zinc-100/70 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900/50 dark:text-zinc-300 dark:hover:border-zinc-500 dark:hover:bg-zinc-800"
+                    >
+                      <ImagePlus className="h-3.5 w-3.5" />
+                      {uploadingTarget === 'bg' ? 'Compressing...' : 'Upload Background Photo'}
+                    </button>
+                  )}
+
+                  <input
+                    type="url"
+                    placeholder="Or paste image URL (optional)"
+                    value={st.bgImage?.startsWith('data:image/') ? '' : st.bgImage || ''}
+                    onChange={(e) => patchStyle({ bgImage: e.target.value })}
+                    className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs focus:border-zinc-950 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950"
+                  />
+
+                  <div>
+                    <div className="mb-1 flex justify-between text-[11px]">
+                      <span className="font-medium text-zinc-500">Blur</span>
+                      <span className="font-mono text-zinc-500">{st.bgBlur}px</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={16}
+                      step={1}
+                      value={st.bgBlur}
+                      onChange={(e) => patchStyle({ bgBlur: Number(e.target.value) })}
+                      className="w-full"
                     />
-                  ))}
+                  </div>
+
+                  <div>
+                    <div className="mb-1 flex justify-between text-[11px]">
+                      <span className="font-medium text-zinc-500">Dark Overlay</span>
+                      <span className="font-mono text-zinc-500">{st.bgOverlay}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={75}
+                      step={5}
+                      value={st.bgOverlay}
+                      onChange={(e) => patchStyle({ bgOverlay: Number(e.target.value) })}
+                      className="w-full"
+                    />
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 gap-3">
+                    <SwatchColorInput
+                      label={st.bgMode === 'gradient' ? 'Start Color' : 'Background Color'}
+                      value={st.bgColor}
+                      onChange={(bgColor) => patchStyle({ bgColor })}
+                    />
+                    {st.bgMode === 'gradient' && (
+                      <>
+                        <SwatchColorInput
+                          label="End Color"
+                          value={st.bgColor2}
+                          onChange={(bgColor2) => patchStyle({ bgColor2 })}
+                        />
+                        <div>
+                          <div className="mb-1 flex justify-between text-[11px]">
+                            <span className="font-medium text-zinc-500">Angle</span>
+                            <span className="font-mono text-zinc-500">{st.bgAngle}°</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={360}
+                            step={5}
+                            value={st.bgAngle}
+                            onChange={(e) => patchStyle({ bgAngle: Number(e.target.value) })}
+                            className="w-full"
+                          />
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  <div>
+                    <span className="mb-1.5 block text-[11px] font-medium text-zinc-500">
+                      Quick Swatches
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {BG_SWATCHES.map((hex) => (
+                        <button
+                          key={hex}
+                          type="button"
+                          onClick={() => patchStyle({ bgColor: hex })}
+                          title={hex}
+                          className={`h-7 w-7 rounded-md border transition-transform hover:scale-110 ${
+                            st.bgColor.toUpperCase() === hex
+                              ? 'ring-2 ring-zinc-950 ring-offset-2 dark:ring-zinc-100 dark:ring-offset-[#111113]'
+                              : 'border-zinc-300 dark:border-zinc-700'
+                          }`}
+                          style={{ backgroundColor: hex }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
 
               <div>
                 <span className="mb-1.5 block text-[11px] font-medium text-zinc-500">
@@ -515,6 +629,7 @@ export function LinkTreeSiteEditor({
                       { id: 'outline', label: 'Outline' },
                       { id: 'soft', label: 'Soft Tint' },
                       { id: 'shadow', label: 'Hard Shadow' },
+                      { id: 'glass', label: 'Glass' },
                     ] as { id: LinkTreeButtonStyle; label: string }[]
                   ).map((b) => (
                     <button
@@ -528,6 +643,33 @@ export function LinkTreeSiteEditor({
                       }`}
                     >
                       {b.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <span className="mb-1.5 block text-[11px] font-medium text-zinc-500">
+                  Layout
+                </span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(
+                    [
+                      { id: 'list', label: 'List' },
+                      { id: 'grid', label: '2-Col Grid' },
+                    ] as const
+                  ).map((ly) => (
+                    <button
+                      key={ly.id}
+                      type="button"
+                      onClick={() => patchStyle({ layout: ly.id })}
+                      className={`rounded-lg border py-1.5 text-xs font-medium transition-colors ${
+                        st.layout === ly.id
+                          ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                          : 'border-zinc-200 bg-white text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400'
+                      }`}
+                    >
+                      {ly.label}
                     </button>
                   ))}
                 </div>
@@ -1030,6 +1172,23 @@ export function LinkTreeSiteEditor({
                         className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-200 disabled:opacity-30 dark:hover:bg-zinc-800"
                       >
                         <ArrowDown className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Highlight as featured button"
+                        onClick={() => {
+                          const links = data.links.map((l, i) =>
+                            i === idx ? { ...l, highlight: !l.highlight } : l,
+                          );
+                          onChange({ ...data, links });
+                        }}
+                        className={`rounded-md p-1.5 transition-colors ${
+                          item.highlight
+                            ? 'text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/40'
+                            : 'text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-800'
+                        }`}
+                      >
+                        <Star className="h-3 w-3" fill={item.highlight ? 'currentColor' : 'none'} />
                       </button>
                       <button
                         type="button"

@@ -18,9 +18,11 @@ import {
   buildDeployedLiveUrl,
   deployLinkTree,
   fetchDeployedLinkTree,
+  loadSavedDeployments,
   saveDeploymentToLocal,
   updateDeployedLinkTree,
   type DeployedLinkTree,
+  type SavedDeployment,
 } from './lib/supabase-trees';
 import { DEFAULT_QR_STYLE } from './lib/presets';
 import { renderQrSvg } from './lib/qr-renderer';
@@ -73,6 +75,9 @@ function StudioApp() {
   const [deploying, setDeploying] = useState(false);
   const [deployError, setDeployError] = useState<string | null>(null);
   const [deployedSnapshot, setDeployedSnapshot] = useState<string | null>(null);
+  const [savedDeployments, setSavedDeployments] = useState<SavedDeployment[]>(() =>
+    loadSavedDeployments(),
+  );
 
   // Inline Batch state inside Link or Website (starts with 2 slots when toggled ON)
   const [batchEnabled, setBatchEnabled] = useState(false);
@@ -202,7 +207,7 @@ function StudioApp() {
       const res = await deployLinkTree(linkTreeData, customSlug);
       setDeployed(res);
       setDeployedSnapshot(JSON.stringify(linkTreeData));
-      saveDeploymentToLocal(res, linkTreeData.name);
+      setSavedDeployments(saveDeploymentToLocal(res, linkTreeData.name));
       window.history.replaceState(
         {},
         '',
@@ -224,7 +229,7 @@ function StudioApp() {
       const updated: DeployedLinkTree = { ...deployed, updatedAt: res.updatedAt };
       setDeployed(updated);
       setDeployedSnapshot(JSON.stringify(linkTreeData));
-      saveDeploymentToLocal(updated, linkTreeData.name);
+      setSavedDeployments(saveDeploymentToLocal(updated, linkTreeData.name));
     } catch (err) {
       setDeployError(err instanceof Error ? err.message : 'Failed to update deployed Link Tree');
     } finally {
@@ -237,6 +242,30 @@ function StudioApp() {
     setDeployedSnapshot(null);
     setDeployError(null);
     window.history.replaceState({}, '', '/');
+  };
+
+  const handleLoadSavedDeployment = async (dep: SavedDeployment) => {
+    setDeploying(true);
+    setDeployError(null);
+    try {
+      const remote = await fetchDeployedLinkTree(dep.id);
+      if (!remote) {
+        setDeployError('Could not load that deployed page.');
+        return;
+      }
+      setLinkTreeData(remote);
+      setDeployed({ id: dep.id, editToken: dep.editToken, updatedAt: dep.updatedAt });
+      setDeployedSnapshot(JSON.stringify(remote));
+      window.history.replaceState(
+        {},
+        '',
+        `/?edit=${encodeURIComponent(dep.id)}&key=${encodeURIComponent(dep.editToken)}`,
+      );
+    } catch {
+      setDeployError('Failed to fetch deployed page.');
+    } finally {
+      setDeploying(false);
+    }
   };
 
   const dirtySinceDeploy = useMemo(() => {
@@ -419,6 +448,8 @@ function StudioApp() {
                   deploying={deploying}
                   deployError={deployError}
                   dirtySinceDeploy={dirtySinceDeploy}
+                  savedDeployments={savedDeployments}
+                  onLoadSavedDeployment={handleLoadSavedDeployment}
                   onDeploy={handleDeploy}
                   onUpdateDeployed={handleUpdateDeployed}
                   onDetachDeployed={handleDetachDeployed}

@@ -3,6 +3,7 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  ChevronDown,
   Copy,
   ExternalLink,
   ImagePlus,
@@ -10,6 +11,7 @@ import {
   Paintbrush,
   Plus,
   Rocket,
+  Star,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -20,6 +22,7 @@ import {
   buildDeployedEditUrl,
   buildDeployedLiveUrl,
   type DeployedLinkTree,
+  type SavedDeployment,
 } from '../lib/supabase-trees';
 
 interface LinkTreeBuilderProps {
@@ -31,6 +34,8 @@ interface LinkTreeBuilderProps {
   deploying: boolean;
   deployError: string | null;
   dirtySinceDeploy: boolean;
+  savedDeployments: SavedDeployment[];
+  onLoadSavedDeployment: (dep: SavedDeployment) => void;
   onDeploy: (customSlug?: string) => Promise<void>;
   onUpdateDeployed: () => Promise<void>;
   onDetachDeployed: () => void;
@@ -57,6 +62,8 @@ export function LinkTreeBuilder({
   deploying,
   deployError,
   dirtySinceDeploy,
+  savedDeployments,
+  onLoadSavedDeployment,
   onDeploy,
   onUpdateDeployed,
   onDetachDeployed,
@@ -64,6 +71,7 @@ export function LinkTreeBuilder({
   const [slug, setSlug] = useState('');
   const [copiedKey, setCopiedKey] = useState<'live' | 'edit' | null>(null);
   const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
+  const [showSaved, setShowSaved] = useState(false);
   const fileRefs = useRef<Record<number, HTMLInputElement | null>>({});
 
   const updateField = <K extends keyof LinkTreeData>(key: K, val: LinkTreeData[K]) => {
@@ -351,6 +359,44 @@ export function LinkTreeBuilder({
         )}
       </div>
 
+      {/* Collapsible Saved Deployed Pages Switcher */}
+      {savedDeployments.length > 0 && (
+        <div className="rounded-lg border border-zinc-200 dark:border-zinc-800">
+          <button
+            type="button"
+            onClick={() => setShowSaved((v) => !v)}
+            className="flex w-full items-center justify-between px-3 py-2 text-xs text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100"
+          >
+            <span className="font-medium">My deployed pages ({savedDeployments.length})</span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform ${showSaved ? 'rotate-180' : ''}`}
+            />
+          </button>
+          {showSaved && (
+            <div className="space-y-1 border-t border-zinc-200 p-2 dark:border-zinc-800">
+              {savedDeployments.map((dep) => (
+                <button
+                  key={dep.id}
+                  type="button"
+                  onClick={() => {
+                    onLoadSavedDeployment(dep);
+                    setShowSaved(false);
+                  }}
+                  className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors ${
+                    deployed?.id === dep.id
+                      ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                      : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800'
+                  }`}
+                >
+                  <span className="truncate font-medium">{dep.name}</span>
+                  <span className="shrink-0 font-mono text-[10px] opacity-70">/p/{dep.id}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Links List */}
       <div className="border-t border-zinc-200 pt-4 dark:border-zinc-800">
         <div className="mb-2.5 flex items-center justify-between">
@@ -407,6 +453,18 @@ export function LinkTreeBuilder({
                     className="w-full rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs focus:border-zinc-950 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950"
                   />
                   <div className="flex shrink-0 items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => updateLink(idx, { highlight: !item.highlight })}
+                      className={`rounded-md p-1.5 transition-colors ${
+                        item.highlight
+                          ? 'text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/40'
+                          : 'text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-800'
+                      }`}
+                      title="Highlight as featured button"
+                    >
+                      <Star className="h-3.5 w-3.5" fill={item.highlight ? 'currentColor' : 'none'} />
+                    </button>
                     <button
                       type="button"
                       disabled={idx === 0}

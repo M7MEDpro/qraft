@@ -203,12 +203,13 @@ export interface QrStyleConfig {
 
 export type LinkTreeTheme = 'light' | 'dark' | 'stone' | 'contrast';
 
-export type LinkTreeBgMode = 'solid' | 'gradient';
+export type LinkTreeBgMode = 'solid' | 'gradient' | 'image';
 export type LinkTreePattern = 'none' | 'dots' | 'grid';
-export type LinkTreeButtonStyle = 'fill' | 'outline' | 'soft' | 'shadow';
+export type LinkTreeButtonStyle = 'fill' | 'outline' | 'soft' | 'shadow' | 'glass';
 export type LinkTreeButtonRadius = 'sharp' | 'rounded' | 'pill';
 export type LinkTreeFont = 'sans' | 'serif' | 'display' | 'mono';
 export type LinkTreeAlign = 'center' | 'left';
+export type LinkTreeLayout = 'list' | 'grid';
 export type LinkTreeAvatarShape = 'circle' | 'rounded';
 export type LinkTreeCoverStyle = 'none' | 'accent' | 'gradient' | 'image';
 
@@ -217,6 +218,9 @@ export interface LinkTreeStyle {
   bgColor: string;
   bgColor2: string;
   bgAngle: number;
+  bgImage: string;
+  bgBlur: number;
+  bgOverlay: number;
   pattern: LinkTreePattern;
   textColor: string;
   subtextColor: string;
@@ -227,6 +231,7 @@ export interface LinkTreeStyle {
   btnBorderColor: string;
   font: LinkTreeFont;
   align: LinkTreeAlign;
+  layout: LinkTreeLayout;
   avatarShape: LinkTreeAvatarShape;
   coverStyle: LinkTreeCoverStyle;
   coverImage: string;
@@ -238,6 +243,7 @@ export interface LinkTreeItem {
   url: string;
   icon: string;
   customIcon?: string;
+  highlight?: boolean;
 }
 
 export interface LinkTreeData {
