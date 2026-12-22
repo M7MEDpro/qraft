@@ -1,7 +1,9 @@
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
 import type {
+  ImageTransform,
   LinkTreeAlign,
   LinkTreeAvatarShape,
+  LinkTreeAvatarSize,
   LinkTreeBgMode,
   LinkTreeButtonRadius,
   LinkTreeButtonStyle,
@@ -13,6 +15,14 @@ import type {
   LinkTreeStyle,
   LinkTreeTheme,
 } from '../types/qr';
+
+export const DEFAULT_IMAGE_TRANSFORM: ImageTransform = {
+  zoom: 100,
+  x: 0,
+  y: 0,
+  rotate: 0,
+  fit: 'cover',
+};
 
 export const DEFAULT_LINK_TREE_STYLE: LinkTreeStyle = {
   bgMode: 'solid',
@@ -34,6 +44,7 @@ export const DEFAULT_LINK_TREE_STYLE: LinkTreeStyle = {
   align: 'center',
   layout: 'list',
   avatarShape: 'circle',
+  avatarSize: 'md',
   coverStyle: 'none',
   coverImage: '',
 };
@@ -159,6 +170,8 @@ export const LINK_TREE_TEMPLATES: LinkTreeTemplate[] = [
   },
 ];
 
+type CompactTransformWire = [number, number, number, number, 0 | 1];
+
 interface CompactStyleWire {
   bm?: LinkTreeBgMode;
   bg?: string;
@@ -167,6 +180,7 @@ interface CompactStyleWire {
   bi?: string;
   bl?: number;
   bo?: number;
+  btf?: CompactTransformWire;
   pt?: LinkTreePattern;
   tc?: string;
   sc?: string;
@@ -179,8 +193,58 @@ interface CompactStyleWire {
   al?: LinkTreeAlign;
   ly?: LinkTreeLayout;
   as?: LinkTreeAvatarShape;
+  az?: LinkTreeAvatarSize;
+  at?: CompactTransformWire;
   cs?: LinkTreeCoverStyle;
   ci?: string;
+  ct?: CompactTransformWire;
+}
+
+function clamp(num: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, num));
+}
+
+function isDefaultTransform(t?: ImageTransform): boolean {
+  if (!t) return true;
+  const d = DEFAULT_IMAGE_TRANSFORM;
+  return (
+    t.zoom === d.zoom &&
+    t.x === d.x &&
+    t.y === d.y &&
+    t.rotate === d.rotate &&
+    t.fit === d.fit
+  );
+}
+
+function serializeTransform(t?: ImageTransform): CompactTransformWire | undefined {
+  if (!t || isDefaultTransform(t)) return undefined;
+  return [
+    Math.round(clamp(t.zoom, 50, 250)),
+    Math.round(clamp(t.x, -50, 50)),
+    Math.round(clamp(t.y, -50, 50)),
+    Math.round(clamp(t.rotate, -180, 180)),
+    t.fit === 'contain' ? 1 : 0,
+  ];
+}
+
+function deserializeTransform(raw: unknown): ImageTransform | undefined {
+  if (!Array.isArray(raw) || raw.length < 5) return undefined;
+  const [zoom, x, y, rotate, fitCode] = raw;
+  if (
+    typeof zoom !== 'number' ||
+    typeof x !== 'number' ||
+    typeof y !== 'number' ||
+    typeof rotate !== 'number'
+  ) {
+    return undefined;
+  }
+  return {
+    zoom: clamp(zoom, 50, 250),
+    x: clamp(x, -50, 50),
+    y: clamp(y, -50, 50),
+    rotate: clamp(rotate, -180, 180),
+    fit: fitCode === 1 ? 'contain' : 'cover',
+  };
 }
 
 interface CompactTreeWire {
@@ -309,11 +373,16 @@ function wireToLinkTreeData(
     align: s?.al === 'left' || s?.al === 'center' ? s.al : baseStyle.align,
     layout: s?.ly === 'grid' || s?.ly === 'list' ? s.ly : baseStyle.layout,
     avatarShape: s?.as === 'rounded' || s?.as === 'circle' ? s.as : baseStyle.avatarShape,
+    avatarSize:
+      s?.az === 'sm' || s?.az === 'md' || s?.az === 'lg' ? s.az : baseStyle.avatarSize,
+    avatarTransform: deserializeTransform(s?.at),
     coverStyle:
       s?.cs === 'accent' || s?.cs === 'gradient' || s?.cs === 'image' || s?.cs === 'none'
         ? s.cs
         : baseStyle.coverStyle,
     coverImage: embeddedCover || (typeof s?.ci === 'string' ? s.ci : baseStyle.coverImage),
+    coverTransform: deserializeTransform(s?.ct),
+    bgTransform: deserializeTransform(s?.btf),
   };
 
   return {
@@ -378,6 +447,8 @@ export function encodeLinkTree(data: LinkTreeData): string {
   if (st.bgMode === 'image' && st.bgImage.trim()) s.bi = st.bgImage.trim();
   if (st.bgMode === 'image' && st.bgBlur !== d.bgBlur) s.bl = st.bgBlur;
   if (st.bgMode === 'image' && st.bgOverlay !== d.bgOverlay) s.bo = st.bgOverlay;
+  const btf = serializeTransform(st.bgTransform);
+  if (st.bgMode === 'image' && btf) s.btf = btf;
   if (st.pattern !== d.pattern) s.pt = st.pattern;
   if (st.textColor.toUpperCase() !== d.textColor) s.tc = st.textColor;
   if (st.subtextColor.toUpperCase() !== d.subtextColor) s.sc = st.subtextColor;
@@ -390,8 +461,13 @@ export function encodeLinkTree(data: LinkTreeData): string {
   if (st.align !== d.align) s.al = st.align;
   if (st.layout !== d.layout) s.ly = st.layout;
   if (st.avatarShape !== d.avatarShape) s.as = st.avatarShape;
+  if (st.avatarSize && st.avatarSize !== d.avatarSize) s.az = st.avatarSize;
+  const at = serializeTransform(st.avatarTransform);
+  if (data.avatarMode === 'image' && at) s.at = at;
   if (st.coverStyle !== d.coverStyle) s.cs = st.coverStyle;
   if (!coverBin && st.coverStyle === 'image' && st.coverImage.trim()) s.ci = st.coverImage.trim();
+  const ct = serializeTransform(st.coverTransform);
+  if (st.coverStyle === 'image' && ct) s.ct = ct;
 
   if (Object.keys(s).length > 0) {
     wire.s = s;

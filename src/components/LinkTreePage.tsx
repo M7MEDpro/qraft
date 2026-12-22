@@ -138,12 +138,12 @@ export function LinkTreePage({ deployedId }: LinkTreePageProps) {
 
       {/* Discreet Footer */}
       <footer
-        className={`fixed right-0 bottom-0 left-0 z-20 flex items-center justify-center gap-4 py-3 text-[11px] ${
+        className={`fixed right-0 bottom-0 left-0 z-20 flex items-center justify-center gap-4 py-3 text-[11px] font-light tracking-wide ${
           isDark ? 'text-white/55' : 'text-black/45'
         }`}
       >
         <a href="/" className="hover:underline">
-          Built with Qraft
+          Made by Mohamed Badawy
         </a>
         {!deployedId && parsed.rawEncoded && (
           <>

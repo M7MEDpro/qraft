@@ -15,6 +15,7 @@ import {
   PaintBucket,
   Plus,
   RotateCcw,
+  RotateCw,
   Smartphone,
   Square,
   Star,
@@ -22,6 +23,8 @@ import {
   Type,
 } from 'lucide-react';
 import type {
+  ImageTransform,
+  LinkTreeAvatarSize,
   LinkTreeButtonRadius,
   LinkTreeButtonStyle,
   LinkTreeCoverStyle,
@@ -31,6 +34,7 @@ import type {
   LinkTreeStyle,
 } from '../types/qr';
 import {
+  DEFAULT_IMAGE_TRANSFORM,
   DEFAULT_LINK_TREE_STYLE,
   estimateDataUrlBytes,
   LINK_TREE_TEMPLATES,
@@ -89,6 +93,156 @@ function SwatchColorInput({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           className="w-full bg-transparent font-mono text-xs text-zinc-900 uppercase focus:outline-none dark:text-zinc-100"
+        />
+      </div>
+    </div>
+  );
+}
+
+function ImageTransformControls({
+  value,
+  onChange,
+}: {
+  value?: ImageTransform;
+  onChange: (next: ImageTransform) => void;
+}) {
+  const t: ImageTransform = { ...DEFAULT_IMAGE_TRANSFORM, ...(value ?? {}) };
+  const patch = (p: Partial<ImageTransform>) => onChange({ ...t, ...p });
+  const isDefault =
+    t.zoom === DEFAULT_IMAGE_TRANSFORM.zoom &&
+    t.x === DEFAULT_IMAGE_TRANSFORM.x &&
+    t.y === DEFAULT_IMAGE_TRANSFORM.y &&
+    t.rotate === DEFAULT_IMAGE_TRANSFORM.rotate &&
+    t.fit === DEFAULT_IMAGE_TRANSFORM.fit;
+
+  const rotateBy = (delta: number) => {
+    let next = t.rotate + delta;
+    if (next > 180) next -= 360;
+    if (next < -180) next += 360;
+    patch({ rotate: next });
+  };
+
+  return (
+    <div className="space-y-2.5 rounded-lg border border-zinc-200 bg-zinc-50/70 p-2.5 dark:border-zinc-800 dark:bg-zinc-900/50">
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+          Image Framing
+        </span>
+        <button
+          type="button"
+          disabled={isDefault}
+          onClick={() => onChange({ ...DEFAULT_IMAGE_TRANSFORM })}
+          className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900 disabled:cursor-default disabled:opacity-40 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+        >
+          <RotateCcw className="h-2.5 w-2.5" />
+          Reset
+        </button>
+      </div>
+
+      <div className="grid grid-cols-2 gap-1.5">
+        {(
+          [
+            { id: 'cover', label: 'Fill (Cover)' },
+            { id: 'contain', label: 'Fit (Contain)' },
+          ] as const
+        ).map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            onClick={() => patch({ fit: f.id })}
+            className={`cursor-pointer rounded-md border py-1.5 text-[11px] font-medium transition-colors ${
+              t.fit === f.id
+                ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100'
+            }`}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      <div>
+        <div className="mb-1 flex justify-between text-[11px]">
+          <span className="font-medium text-zinc-500 dark:text-zinc-400">Zoom</span>
+          <span className="font-mono text-zinc-500 dark:text-zinc-400">{t.zoom}%</span>
+        </div>
+        <input
+          type="range"
+          min={50}
+          max={250}
+          step={5}
+          value={t.zoom}
+          onChange={(e) => patch({ zoom: Number(e.target.value) })}
+          className="w-full"
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-2.5">
+        <div>
+          <div className="mb-1 flex justify-between text-[11px]">
+            <span className="font-medium text-zinc-500 dark:text-zinc-400">Pan X</span>
+            <span className="font-mono text-zinc-500 dark:text-zinc-400">{t.x}%</span>
+          </div>
+          <input
+            type="range"
+            min={-50}
+            max={50}
+            step={2}
+            value={t.x}
+            onChange={(e) => patch({ x: Number(e.target.value) })}
+            className="w-full"
+          />
+        </div>
+        <div>
+          <div className="mb-1 flex justify-between text-[11px]">
+            <span className="font-medium text-zinc-500 dark:text-zinc-400">Pan Y</span>
+            <span className="font-mono text-zinc-500 dark:text-zinc-400">{t.y}%</span>
+          </div>
+          <input
+            type="range"
+            min={-50}
+            max={50}
+            step={2}
+            value={t.y}
+            onChange={(e) => patch({ y: Number(e.target.value) })}
+            className="w-full"
+          />
+        </div>
+      </div>
+
+      <div>
+        <div className="mb-1 flex items-center justify-between text-[11px]">
+          <span className="font-medium text-zinc-500 dark:text-zinc-400">Rotate</span>
+          <div className="flex items-center gap-1">
+            <span className="mr-1 font-mono text-zinc-500 dark:text-zinc-400">{t.rotate}°</span>
+            <button
+              type="button"
+              onClick={() => rotateBy(-90)}
+              title="Rotate -90°"
+              className="inline-flex cursor-pointer items-center gap-0.5 rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              <RotateCcw className="h-2.5 w-2.5" />
+              -90°
+            </button>
+            <button
+              type="button"
+              onClick={() => rotateBy(90)}
+              title="Rotate +90°"
+              className="inline-flex cursor-pointer items-center gap-0.5 rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              <RotateCw className="h-2.5 w-2.5" />
+              +90°
+            </button>
+          </div>
+        </div>
+        <input
+          type="range"
+          min={-180}
+          max={180}
+          step={5}
+          value={t.rotate}
+          onChange={(e) => patch({ rotate: Number(e.target.value) })}
+          className="w-full"
         />
       </div>
     </div>
@@ -154,17 +308,19 @@ export function LinkTreeSiteEditor({
     try {
       if (target === 'avatar') {
         const res = await compressImageForQr(file, {
-          maxWidth: 64,
-          maxHeight: 64,
-          cropSquare: true,
-          maxBytes: 620,
+          maxWidth: 220,
+          maxHeight: 220,
+          cropSquare: false,
+          preserveAspect: true,
+          maxBytes: 14000,
         });
         onChange({ ...data, avatarMode: 'image', avatarValue: res.dataUrl });
       } else {
         const res = await compressImageForQr(file, {
-          maxWidth: 160,
-          maxHeight: 64,
-          maxBytes: 750,
+          maxWidth: 640,
+          maxHeight: 260,
+          preserveAspect: true,
+          maxBytes: 24000,
         });
         patchStyle({ coverStyle: 'image', coverImage: res.dataUrl });
       }
@@ -499,6 +655,13 @@ export function LinkTreeSiteEditor({
                     onChange={(e) => patchStyle({ bgImage: e.target.value })}
                     className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs focus:border-zinc-950 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950"
                   />
+
+                  {st.bgImage?.trim() && (
+                    <ImageTransformControls
+                      value={st.bgTransform}
+                      onChange={(bgTransform) => patchStyle({ bgTransform })}
+                    />
+                  )}
 
                   <div>
                     <div className="mb-1 flex justify-between text-[11px]">
@@ -903,6 +1066,13 @@ export function LinkTreeSiteEditor({
                       onChange={(e) => patchStyle({ coverImage: e.target.value })}
                       className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-[11px] focus:border-zinc-950 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950"
                     />
+
+                    {st.coverImage.trim() && (
+                      <ImageTransformControls
+                        value={st.coverTransform}
+                        onChange={(coverTransform) => patchStyle({ coverTransform })}
+                      />
+                    )}
                   </div>
                 )}
               </div>
@@ -913,12 +1083,22 @@ export function LinkTreeSiteEditor({
                 </label>
                 <select
                   value={data.avatarMode}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const nextMode = e.target.value as LinkTreeData['avatarMode'];
+                    const val = data.avatarValue.trim();
+                    const looksLikeImg = /^(https?:|data:image\/)/i.test(val);
+                    const nextVal =
+                      nextMode === 'image' && !looksLikeImg
+                        ? ''
+                        : nextMode !== 'image' && val.startsWith('data:image/')
+                          ? ''
+                          : data.avatarValue;
                     onChange({
                       ...data,
-                      avatarMode: e.target.value as LinkTreeData['avatarMode'],
-                    })
-                  }
+                      avatarMode: nextMode,
+                      avatarValue: nextVal,
+                    });
+                  }}
                   className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-2 text-xs dark:border-zinc-800 dark:bg-zinc-950"
                 >
                   <option value="initials">Initials</option>
@@ -1011,6 +1191,13 @@ export function LinkTreeSiteEditor({
                       onChange={(e) => onChange({ ...data, avatarValue: e.target.value })}
                       className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-[11px] focus:border-zinc-950 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950"
                     />
+
+                    {data.avatarValue.trim() && (
+                      <ImageTransformControls
+                        value={st.avatarTransform}
+                        onChange={(avatarTransform) => patchStyle({ avatarTransform })}
+                      />
+                    )}
                   </div>
                 ) : (
                   <input
@@ -1026,6 +1213,34 @@ export function LinkTreeSiteEditor({
                 {uploadError && (
                   <p className="mt-1.5 text-[11px] text-red-600 dark:text-red-400">{uploadError}</p>
                 )}
+              </div>
+
+              <div>
+                <span className="mb-1.5 block text-[11px] font-medium text-zinc-500">
+                  Avatar Size
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      { id: 'sm', label: 'Small' },
+                      { id: 'md', label: 'Medium' },
+                      { id: 'lg', label: 'Large' },
+                    ] as { id: LinkTreeAvatarSize; label: string }[]
+                  ).map((sz) => (
+                    <button
+                      key={sz.id}
+                      type="button"
+                      onClick={() => patchStyle({ avatarSize: sz.id })}
+                      className={`cursor-pointer rounded-lg border py-1.5 text-xs font-medium transition-colors ${
+                        (st.avatarSize ?? 'md') === sz.id
+                          ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                          : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100'
+                      }`}
+                    >
+                      {sz.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div>

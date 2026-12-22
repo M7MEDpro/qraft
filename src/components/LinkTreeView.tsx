@@ -1,9 +1,26 @@
 import type { CSSProperties } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import type { LinkTreeData, LinkTreeFont } from '../types/qr';
+import type { ImageTransform, LinkTreeData, LinkTreeFont } from '../types/qr';
 import { getVectorIcon } from '../lib/icon-registry';
-import { DEFAULT_LINK_TREE_STYLE, normalizeExternalHref } from '../lib/link-tree';
+import {
+  DEFAULT_IMAGE_TRANSFORM,
+  DEFAULT_LINK_TREE_STYLE,
+  normalizeExternalHref,
+} from '../lib/link-tree';
 import { relativeLuminance } from '../lib/qr-verify';
+
+function buildImageTransformStyle(t?: ImageTransform, extraScale = 1): CSSProperties {
+  const zoom = t?.zoom ?? DEFAULT_IMAGE_TRANSFORM.zoom;
+  const x = t?.x ?? DEFAULT_IMAGE_TRANSFORM.x;
+  const y = t?.y ?? DEFAULT_IMAGE_TRANSFORM.y;
+  const rotate = t?.rotate ?? DEFAULT_IMAGE_TRANSFORM.rotate;
+  const scale = (zoom / 100) * extraScale;
+  return {
+    objectFit: t?.fit === 'contain' ? 'contain' : 'cover',
+    transform: `translate(${x}%, ${y}%) scale(${scale}) rotate(${rotate}deg)`,
+    transformOrigin: 'center center',
+  };
+}
 
 export type LinkTreeEditorZone = 'background' | 'header' | 'text' | 'buttons';
 
@@ -92,6 +109,8 @@ export function LinkTreeView({
         : 'rounded-xl';
 
   const avatarRadiusCls = st.avatarShape === 'rounded' ? 'rounded-2xl' : 'rounded-full';
+  const avatarSizeCls =
+    st.avatarSize === 'lg' ? 'h-24 w-24' : st.avatarSize === 'sm' ? 'h-16 w-16' : 'h-20 w-20';
   const isLeft = st.align === 'left';
   const isGrid = st.layout === 'grid';
 
@@ -160,20 +179,16 @@ export function LinkTreeView({
   };
 
   const hasCover = st.coverStyle !== 'none';
-  const coverStyleObj: CSSProperties =
-    st.coverStyle === 'image' && st.coverImage.trim()
+  const hasCoverImage = st.coverStyle === 'image' && Boolean(st.coverImage.trim());
+  const coverStyleObj: CSSProperties = hasCoverImage
+    ? { backgroundColor: st.bgColor }
+    : st.coverStyle === 'gradient'
       ? {
-          backgroundImage: `url("${st.coverImage.trim()}")`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
+          backgroundImage: `linear-gradient(135deg, ${data.accent || '#18181B'}, ${st.bgColor2 || '#2563EB'})`,
         }
-      : st.coverStyle === 'gradient'
-        ? {
-            backgroundImage: `linear-gradient(135deg, ${data.accent || '#18181B'}, ${st.bgColor2 || '#2563EB'})`,
-          }
-        : {
-            backgroundColor: data.accent || '#18181B',
-          };
+      : {
+          backgroundColor: data.accent || '#18181B',
+        };
 
   const visibleLinks = data.links.filter((l) => l.title.trim() || l.url.trim());
 
@@ -188,16 +203,15 @@ export function LinkTreeView({
       {/* Full-Bleed Photo Background with Optional Blur & Readability Overlay */}
       {hasBgImage && (
         <>
-          <div
+          <img
+            src={st.bgImage.trim()}
+            alt=""
             aria-hidden="true"
             style={{
-              backgroundImage: `url("${st.bgImage.trim()}")`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
+              ...buildImageTransformStyle(st.bgTransform, st.bgBlur > 0 ? 1.06 : 1),
               filter: st.bgBlur > 0 ? `blur(${st.bgBlur}px)` : undefined,
-              transform: st.bgBlur > 0 ? 'scale(1.06)' : undefined,
             }}
-            className="pointer-events-none absolute inset-0"
+            className="pointer-events-none absolute inset-0 h-full w-full"
           />
           <div
             aria-hidden="true"
@@ -228,8 +242,17 @@ export function LinkTreeView({
               : undefined
           }
           style={coverStyleObj}
-          className={`relative z-10 w-full ${compact ? 'h-24' : 'h-32 sm:h-40'}`}
-        />
+          className={`relative z-10 w-full overflow-hidden ${compact ? 'h-24' : 'h-32 sm:h-40'}`}
+        >
+          {hasCoverImage && (
+            <img
+              src={st.coverImage.trim()}
+              alt=""
+              className="h-full w-full"
+              style={buildImageTransformStyle(st.coverTransform)}
+            />
+          )}
+        </div>
       )}
 
       {/* Content Container */}
@@ -256,15 +279,24 @@ export function LinkTreeView({
             </span>
           )}
           {data.avatarMode === 'image' && data.avatarValue.trim() ? (
-            <img
-              src={data.avatarValue.trim()}
-              alt={data.name || 'Profile avatar'}
-              className={`h-16 w-16 border-2 object-cover shadow-xs ${avatarRadiusCls}`}
-              style={{ borderColor: hasBgImage ? 'rgba(255,255,255,0.4)' : st.bgColor }}
-            />
+            <div
+              className={`${avatarSizeCls} overflow-hidden border-2 shadow-xs ${avatarRadiusCls}`}
+              style={{
+                borderColor: hasBgImage ? 'rgba(255,255,255,0.4)' : st.bgColor,
+                backgroundColor:
+                  st.avatarTransform?.fit === 'contain' ? 'rgba(255,255,255,0.12)' : undefined,
+              }}
+            >
+              <img
+                src={data.avatarValue.trim()}
+                alt={data.name || 'Profile avatar'}
+                className="h-full w-full"
+                style={buildImageTransformStyle(st.avatarTransform)}
+              />
+            </div>
           ) : data.avatarMode === 'icon' ? (
             <div
-              className={`flex h-16 w-16 items-center justify-center border-2 text-white shadow-xs ${avatarRadiusCls}`}
+              className={`flex ${avatarSizeCls} items-center justify-center border-2 text-white shadow-xs ${avatarRadiusCls}`}
               style={{
                 backgroundColor: data.accent || '#18181B',
                 borderColor: hasBgImage ? 'rgba(255,255,255,0.4)' : st.bgColor,
@@ -283,7 +315,7 @@ export function LinkTreeView({
             </div>
           ) : (
             <div
-              className={`flex h-16 w-16 items-center justify-center border-2 text-lg font-semibold tracking-tight text-white shadow-xs ${avatarRadiusCls}`}
+              className={`flex ${avatarSizeCls} items-center justify-center border-2 text-lg font-semibold tracking-tight text-white shadow-xs ${avatarRadiusCls}`}
               style={{
                 backgroundColor: data.accent || '#18181B',
                 borderColor: hasBgImage ? 'rgba(255,255,255,0.4)' : st.bgColor,

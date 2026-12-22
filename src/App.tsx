@@ -515,6 +515,10 @@ function StudioApp() {
         </div>
       </main>
 
+      <footer className="pb-6 pt-2 text-center text-[11px] font-light tracking-wide text-zinc-400 dark:text-zinc-600">
+        Made by Mohamed Badawy
+      </footer>
+
       <QrScannerModal
         open={scannerOpen}
         onClose={() => setScannerOpen(false)}

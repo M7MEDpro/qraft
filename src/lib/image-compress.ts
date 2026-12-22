@@ -55,6 +55,7 @@ export async function compressImageForQr(
     maxWidth: number;
     maxHeight: number;
     cropSquare?: boolean;
+    preserveAspect?: boolean;
     maxBytes: number;
   },
 ): Promise<CompressedQrImage> {
@@ -62,32 +63,40 @@ export async function compressImageForQr(
   const srcW = img.naturalWidth || img.width;
   const srcH = img.naturalHeight || img.height;
 
-  // Compute centered crop box matching target aspect ratio
-  const targetRatio = opts.cropSquare ? 1 : opts.maxWidth / opts.maxHeight;
-  const srcRatio = srcW / srcH;
-
   let sx = 0;
   let sy = 0;
   let sw = srcW;
   let sh = srcH;
+  let baseW = opts.maxWidth;
+  let baseH = opts.maxHeight;
 
-  if (srcRatio > targetRatio) {
-    sw = srcH * targetRatio;
-    sx = (srcW - sw) / 2;
-  } else if (srcRatio < targetRatio) {
-    sh = srcW / targetRatio;
-    sy = (srcH - sh) / 2;
+  if (opts.preserveAspect) {
+    const fitScale = Math.min(opts.maxWidth / srcW, opts.maxHeight / srcH, 1);
+    baseW = Math.max(1, Math.round(srcW * fitScale));
+    baseH = Math.max(1, Math.round(srcH * fitScale));
+  } else {
+    // Compute centered crop box matching target aspect ratio
+    const targetRatio = opts.cropSquare ? 1 : opts.maxWidth / opts.maxHeight;
+    const srcRatio = srcW / srcH;
+
+    if (srcRatio > targetRatio) {
+      sw = srcH * targetRatio;
+      sx = (srcW - sw) / 2;
+    } else if (srcRatio < targetRatio) {
+      sh = srcW / targetRatio;
+      sy = (srcH - sh) / 2;
+    }
   }
 
-  const qualities = [0.62, 0.48, 0.36, 0.26, 0.18];
+  const qualities = [0.72, 0.56, 0.42, 0.3, 0.2];
   const scales = [1, 0.82, 0.68, 0.54];
 
   let bestBlob: Blob | null = null;
   let bestMime: 'image/webp' | 'image/jpeg' = 'image/webp';
 
   for (const scale of scales) {
-    const w = Math.max(24, Math.round(opts.maxWidth * scale));
-    const h = Math.max(24, Math.round(opts.maxHeight * scale));
+    const w = Math.max(24, Math.round(baseW * scale));
+    const h = Math.max(24, Math.round(baseH * scale));
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;

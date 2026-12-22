@@ -211,7 +211,16 @@ export type LinkTreeFont = 'sans' | 'serif' | 'display' | 'mono';
 export type LinkTreeAlign = 'center' | 'left';
 export type LinkTreeLayout = 'list' | 'grid';
 export type LinkTreeAvatarShape = 'circle' | 'rounded';
+export type LinkTreeAvatarSize = 'sm' | 'md' | 'lg';
 export type LinkTreeCoverStyle = 'none' | 'accent' | 'gradient' | 'image';
+
+export interface ImageTransform {
+  zoom: number; // 50 - 250 (%)
+  x: number; // -50 - 50 (%)
+  y: number; // -50 - 50 (%)
+  rotate: number; // -180 - 180 (deg)
+  fit: 'cover' | 'contain';
+}
 
 export interface LinkTreeStyle {
   bgMode: LinkTreeBgMode;
@@ -221,6 +230,7 @@ export interface LinkTreeStyle {
   bgImage: string;
   bgBlur: number;
   bgOverlay: number;
+  bgTransform?: ImageTransform;
   pattern: LinkTreePattern;
   textColor: string;
   subtextColor: string;
@@ -233,8 +243,11 @@ export interface LinkTreeStyle {
   align: LinkTreeAlign;
   layout: LinkTreeLayout;
   avatarShape: LinkTreeAvatarShape;
+  avatarSize?: LinkTreeAvatarSize;
+  avatarTransform?: ImageTransform;
   coverStyle: LinkTreeCoverStyle;
   coverImage: string;
+  coverTransform?: ImageTransform;
 }
 
 export interface LinkTreeItem {
