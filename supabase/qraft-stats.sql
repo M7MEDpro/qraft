@@ -22,7 +22,7 @@ create or replace function public.qraft_track(p_id text, p_kind text, p_item tex
 returns void
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = public, extensions, pg_temp
 as $$
 declare
   page jsonb;
@@ -56,7 +56,7 @@ create or replace function public.qraft_stats(p_id text, p_edit_token text, p_da
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = public, extensions, pg_temp
 as $$
 declare
   page jsonb;
