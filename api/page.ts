@@ -1,3 +1,6 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
 /**
  * Serves /p/<id>. WhatsApp and other apps read a shared link without running
  * scripts, so the owner's name, bio and photo are written into the HTML here.
@@ -95,12 +98,11 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   try {
-    const [page, shell] = await Promise.all([
+    const [page, html] = await Promise.all([
       loadPage(id).catch(() => null),
-      fetch(`${origin}/index.html`, { signal: AbortSignal.timeout(4000) }),
+      // The built page, packed with this function by includeFiles in vercel.json.
+      readFile(join(process.cwd(), 'dist', 'index.html'), 'utf8'),
     ]);
-    if (!shell.ok) throw new Error(`Page shell answered ${shell.status}`);
-    const html = await shell.text();
     if (!html.includes('id="root"')) throw new Error('Unexpected page shell');
 
     const picture = photo(page);

@@ -3,12 +3,16 @@ import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
 import { GET, injectMeta } from '../../api/page';
 
+const readFile = vi.hoisted(() => vi.fn());
+vi.mock('node:fs/promises', () => ({ readFile, default: { readFile } }));
+
 const shell = readFileSync('index.html', 'utf8');
 const page = { name: 'منى "$&" <script>', bio: 'مصممة', avatarMode: 'image', avatarValue: 'data:image/png;base64,AAAA' };
-const mock = (data: unknown, shellOk = true) =>
-  vi.stubGlobal('fetch', async (url: string) =>
-    url.includes('/rpc/') ? Response.json(data ? [{ data }] : []) : new Response(shell, { status: shellOk ? 200 : 401 }),
-  );
+const mock = (data: unknown, shellOk = true) => {
+  vi.stubGlobal('fetch', async () => Response.json(data ? [{ data }] : []));
+  if (shellOk) readFile.mockResolvedValue(shell);
+  else readFile.mockRejectedValue(new Error('missing'));
+};
 const get = (query: string) => GET(new Request(`https://x.test/api/page?${query}`));
 
 afterEach(() => vi.unstubAllGlobals());
