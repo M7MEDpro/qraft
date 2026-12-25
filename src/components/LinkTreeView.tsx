@@ -15,9 +15,11 @@ function buildImageTransformStyle(t?: ImageTransform, extraScale = 1): CSSProper
   const y = t?.y ?? DEFAULT_IMAGE_TRANSFORM.y;
   const rotate = t?.rotate ?? DEFAULT_IMAGE_TRANSFORM.rotate;
   const scale = (zoom / 100) * extraScale;
+  const flipX = t?.flipX ? -1 : 1;
+  const flipY = t?.flipY ? -1 : 1;
   return {
     objectFit: t?.fit === 'contain' ? 'contain' : 'cover',
-    transform: `translate(${x}%, ${y}%) scale(${scale}) rotate(${rotate}deg)`,
+    transform: `translate(${x}%, ${y}%) scale(${scale}) scaleX(${flipX}) scaleY(${flipY}) rotate(${rotate}deg)`,
     transformOrigin: 'center center',
   };
 }
@@ -108,11 +110,53 @@ export function LinkTreeView({
         ? 'rounded-full'
         : 'rounded-xl';
 
-  const avatarRadiusCls = st.avatarShape === 'rounded' ? 'rounded-2xl' : 'rounded-full';
-  const avatarSizeCls =
-    st.avatarSize === 'lg' ? 'h-24 w-24' : st.avatarSize === 'sm' ? 'h-16 w-16' : 'h-20 w-20';
+  const isWideAvatar = st.avatarShape === 'wide';
+  const avatarRadiusCls = isWideAvatar
+    ? 'rounded-2xl'
+    : st.avatarShape === 'rounded'
+      ? 'rounded-2xl'
+      : 'rounded-full';
+  const avatarSizeCls = isWideAvatar
+    ? st.avatarSize === 'xl'
+      ? 'h-24 w-60'
+      : st.avatarSize === 'lg'
+        ? 'h-20 w-52'
+        : st.avatarSize === 'sm'
+          ? 'h-14 w-36'
+          : 'h-16 w-44'
+    : st.avatarSize === 'xl'
+      ? 'h-28 w-28'
+      : st.avatarSize === 'lg'
+        ? 'h-24 w-24'
+        : st.avatarSize === 'sm'
+          ? 'h-16 w-16'
+          : 'h-20 w-20';
+  const avatarBackdropColor =
+    st.avatarBg === 'white'
+      ? '#FFFFFF'
+      : st.avatarBg === 'dark'
+        ? '#09090B'
+        : st.avatarBg === 'accent'
+          ? data.accent || '#18181B'
+          : st.avatarTransform?.fit === 'contain'
+            ? 'rgba(255,255,255,0.12)'
+            : undefined;
   const isLeft = st.align === 'left';
   const isGrid = st.layout === 'grid';
+  const spacingCls = isGrid
+    ? st.btnSpacing === 'compact'
+      ? 'gap-2'
+      : st.btnSpacing === 'relaxed'
+        ? 'gap-3.5'
+        : 'gap-2.5'
+    : st.btnSpacing === 'compact'
+      ? 'space-y-2'
+      : st.btnSpacing === 'relaxed'
+        ? 'space-y-3.5'
+        : 'space-y-2.5';
+  const btnAnim = st.btnAnim ?? 'lift';
+  const animCls = btnAnim !== 'none' ? `lt-anim-${btnAnim}` : '';
+  const entranceCls = st.btnEntrance !== false ? 'lt-entrance' : '';
 
   const getButtonInlineStyle = (highlighted?: boolean): CSSProperties => {
     if (highlighted) {
@@ -283,8 +327,8 @@ export function LinkTreeView({
               className={`${avatarSizeCls} overflow-hidden border-2 shadow-xs ${avatarRadiusCls}`}
               style={{
                 borderColor: hasBgImage ? 'rgba(255,255,255,0.4)' : st.bgColor,
-                backgroundColor:
-                  st.avatarTransform?.fit === 'contain' ? 'rgba(255,255,255,0.12)' : undefined,
+                backgroundColor: avatarBackdropColor,
+                padding: st.avatarPadding ? `${st.avatarPadding}px` : undefined,
               }}
             >
               <img
@@ -370,7 +414,7 @@ export function LinkTreeView({
                 }
               : undefined
           }
-          className={`mt-6 ${isGrid ? 'grid grid-cols-2 gap-2.5' : 'space-y-2.5'} ${zoneRingCls('buttons')} p-1`}
+          className={`mt-6 ${isGrid ? `grid grid-cols-2 ${spacingCls}` : spacingCls} ${zoneRingCls('buttons')} p-1`}
         >
           {editorMode && selectedZone === 'buttons' && (
             <span className="absolute -top-2.5 right-2 rounded bg-blue-600 px-1.5 py-0.5 text-[9px] font-semibold tracking-wide text-white uppercase">
@@ -385,11 +429,16 @@ export function LinkTreeView({
               Add links to populate this page.
             </div>
           ) : (
-            visibleLinks.map((item) => {
+            visibleLinks.map((item, idx) => {
               const ic = getVectorIcon(item.icon);
               const href = normalizeExternalHref(item.url);
               const btnInline = getButtonInlineStyle(item.highlight);
               const iconColor = (btnInline.color as string) || st.btnTextColor;
+              const styleWithVars = {
+                ...btnInline,
+                ['--lt-idx' as string]: idx,
+                ['--lt-glow-color' as string]: data.accent || '#2563EB',
+              } as CSSProperties;
               return (
                 <a
                   key={item.id}
@@ -405,8 +454,8 @@ export function LinkTreeView({
                         }
                       : undefined
                   }
-                  style={btnInline}
-                  className={`group flex transition-transform active:scale-[0.99] ${radiusCls} ${
+                  style={styleWithVars}
+                  className={`group flex active:scale-[0.99] ${radiusCls} ${animCls} ${entranceCls} ${
                     isGrid
                       ? 'flex-col items-center justify-center gap-2 px-3 py-4 text-center'
                       : 'items-center justify-between gap-3 px-4 py-3'
@@ -421,11 +470,11 @@ export function LinkTreeView({
                       <img
                         src={item.customIcon.trim()}
                         alt=""
-                        className="h-7 w-7 shrink-0 rounded-lg object-contain"
+                        className="h-8 w-8 shrink-0 rounded-lg object-contain"
                       />
                     ) : (
                       <span
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
                         style={{
                           backgroundColor: `${iconColor}18`,
                           color: iconColor,
@@ -443,9 +492,18 @@ export function LinkTreeView({
                         />
                       </span>
                     )}
-                    <span className={`truncate font-medium ${isGrid ? 'max-w-full text-xs' : 'text-sm'}`}>
-                      {item.title.trim() || item.url.trim()}
-                    </span>
+                    <div className={`min-w-0 ${isGrid ? 'text-center' : 'text-left'}`}>
+                      <span
+                        className={`block truncate font-medium ${isGrid ? 'max-w-full text-xs' : 'text-sm'}`}
+                      >
+                        {item.title.trim() || item.url.trim()}
+                      </span>
+                      {item.subtitle?.trim() && (
+                        <span className="mt-0.5 block truncate text-[11px] opacity-70">
+                          {item.subtitle.trim()}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   {!isGrid && (
                     <ArrowUpRight

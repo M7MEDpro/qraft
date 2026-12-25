@@ -3,7 +3,7 @@ import type { LogoAlphaMask } from '../types/qr';
 export interface CompressedQrImage {
   dataUrl: string;
   bytes: number;
-  mime: 'image/webp' | 'image/jpeg';
+  mime: 'image/webp' | 'image/jpeg' | 'image/svg+xml';
 }
 
 function loadImage(file: File): Promise<HTMLImageElement> {
@@ -59,6 +59,12 @@ export async function compressImageForQr(
     maxBytes: number;
   },
 ): Promise<CompressedQrImage> {
+  // Lossless SVG passthrough so vector logos stay infinitely sharp at any zoom level
+  if (file.type === 'image/svg+xml' && file.size <= opts.maxBytes) {
+    const dataUrl = await blobToDataUrl(file);
+    return { dataUrl, bytes: file.size, mime: 'image/svg+xml' };
+  }
+
   const img = await loadImage(file);
   const srcW = img.naturalWidth || img.width;
   const srcH = img.naturalHeight || img.height;
@@ -88,8 +94,8 @@ export async function compressImageForQr(
     }
   }
 
-  const qualities = [0.72, 0.56, 0.42, 0.3, 0.2];
-  const scales = [1, 0.82, 0.68, 0.54];
+  const qualities = [0.92, 0.84, 0.72, 0.58, 0.44];
+  const scales = [1, 0.88, 0.74, 0.6];
 
   let bestBlob: Blob | null = null;
   let bestMime: 'image/webp' | 'image/jpeg' = 'image/webp';

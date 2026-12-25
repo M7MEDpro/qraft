@@ -110,10 +110,10 @@ export function LinkTreeBuilder({
     setUploadingIdx(idx);
     try {
       const res = await compressImageForQr(file, {
-        maxWidth: 64,
-        maxHeight: 64,
-        cropSquare: true,
-        maxBytes: 2400,
+        maxWidth: 256,
+        maxHeight: 256,
+        preserveAspect: true,
+        maxBytes: 24000,
       });
       updateLink(idx, { icon: 'custom', customIcon: res.dataUrl });
     } finally {
@@ -494,6 +494,13 @@ export function LinkTreeBuilder({
                   </div>
                 </div>
               </div>
+              <input
+                type="text"
+                placeholder="Subtitle (optional)"
+                value={item.subtitle || ''}
+                onChange={(e) => updateLink(idx, { subtitle: e.target.value })}
+                className="w-full rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-xs text-zinc-600 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300"
+              />
 
               {/* Inline Custom Logo Uploader */}
               {item.icon === 'custom' && (

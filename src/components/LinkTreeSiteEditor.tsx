@@ -7,10 +7,13 @@ import {
   ArrowUp,
   Check,
   ExternalLink,
+  FlipHorizontal2,
+  FlipVertical2,
   Image as ImageIcon,
   ImagePlus,
   LayoutTemplate,
   Link2,
+  Minus,
   Monitor,
   PaintBucket,
   Plus,
@@ -24,8 +27,11 @@ import {
 } from 'lucide-react';
 import type {
   ImageTransform,
+  LinkTreeAvatarBg,
   LinkTreeAvatarSize,
+  LinkTreeButtonAnimation,
   LinkTreeButtonRadius,
+  LinkTreeButtonSpacing,
   LinkTreeButtonStyle,
   LinkTreeCoverStyle,
   LinkTreeData,
@@ -113,7 +119,9 @@ function ImageTransformControls({
     t.x === DEFAULT_IMAGE_TRANSFORM.x &&
     t.y === DEFAULT_IMAGE_TRANSFORM.y &&
     t.rotate === DEFAULT_IMAGE_TRANSFORM.rotate &&
-    t.fit === DEFAULT_IMAGE_TRANSFORM.fit;
+    t.fit === DEFAULT_IMAGE_TRANSFORM.fit &&
+    !t.flipX &&
+    !t.flipY;
 
   const rotateBy = (delta: number) => {
     let next = t.rotate + delta;
@@ -122,8 +130,12 @@ function ImageTransformControls({
     patch({ rotate: next });
   };
 
+  const bumpZoom = (delta: number) => {
+    patch({ zoom: Math.max(25, Math.min(500, t.zoom + delta)) });
+  };
+
   return (
-    <div className="space-y-2.5 rounded-lg border border-zinc-200 bg-zinc-50/70 p-2.5 dark:border-zinc-800 dark:bg-zinc-900/50">
+    <div className="space-y-3 rounded-lg border border-zinc-200 bg-zinc-50/70 p-2.5 dark:border-zinc-800 dark:bg-zinc-900/50">
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
           Image Framing
@@ -161,89 +173,165 @@ function ImageTransformControls({
         ))}
       </div>
 
-      <div>
-        <div className="mb-1 flex justify-between text-[11px]">
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between text-[11px]">
           <span className="font-medium text-zinc-500 dark:text-zinc-400">Zoom</span>
-          <span className="font-mono text-zinc-500 dark:text-zinc-400">{t.zoom}%</span>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => bumpZoom(-10)}
+              title="Zoom out 10%"
+              className="flex h-5 w-5 cursor-pointer items-center justify-center rounded border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              <Minus className="h-2.5 w-2.5" />
+            </button>
+            <span className="w-9 text-center font-mono text-zinc-600 dark:text-zinc-300">
+              {t.zoom}%
+            </span>
+            <button
+              type="button"
+              onClick={() => bumpZoom(10)}
+              title="Zoom in 10%"
+              className="flex h-5 w-5 cursor-pointer items-center justify-center rounded border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              <Plus className="h-2.5 w-2.5" />
+            </button>
+          </div>
         </div>
         <input
           type="range"
-          min={50}
-          max={250}
-          step={5}
+          min={25}
+          max={500}
+          step={1}
           value={t.zoom}
           onChange={(e) => patch({ zoom: Number(e.target.value) })}
           className="w-full"
         />
-      </div>
-
-      <div className="grid grid-cols-2 gap-2.5">
-        <div>
-          <div className="mb-1 flex justify-between text-[11px]">
-            <span className="font-medium text-zinc-500 dark:text-zinc-400">Pan X</span>
-            <span className="font-mono text-zinc-500 dark:text-zinc-400">{t.x}%</span>
-          </div>
-          <input
-            type="range"
-            min={-50}
-            max={50}
-            step={2}
-            value={t.x}
-            onChange={(e) => patch({ x: Number(e.target.value) })}
-            className="w-full"
-          />
-        </div>
-        <div>
-          <div className="mb-1 flex justify-between text-[11px]">
-            <span className="font-medium text-zinc-500 dark:text-zinc-400">Pan Y</span>
-            <span className="font-mono text-zinc-500 dark:text-zinc-400">{t.y}%</span>
-          </div>
-          <input
-            type="range"
-            min={-50}
-            max={50}
-            step={2}
-            value={t.y}
-            onChange={(e) => patch({ y: Number(e.target.value) })}
-            className="w-full"
-          />
+        <div className="grid grid-cols-4 gap-1">
+          {[100, 150, 200, 300].map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => patch({ zoom: preset })}
+              className={`cursor-pointer rounded border py-0.5 font-mono text-[10px] font-medium transition-colors ${
+                t.zoom === preset
+                  ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                  : 'border-zinc-200 bg-white text-zinc-500 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100'
+              }`}
+            >
+              {preset}%
+            </button>
+          ))}
         </div>
       </div>
 
-      <div>
-        <div className="mb-1 flex items-center justify-between text-[11px]">
-          <span className="font-medium text-zinc-500 dark:text-zinc-400">Rotate</span>
-          <div className="flex items-center gap-1">
-            <span className="mr-1 font-mono text-zinc-500 dark:text-zinc-400">{t.rotate}°</span>
+      <div className="space-y-1">
+        <div className="flex items-center justify-between text-[10px]">
+          <span className="font-medium text-zinc-500 dark:text-zinc-400">Position</span>
+          {(t.x !== 0 || t.y !== 0) && (
             <button
               type="button"
-              onClick={() => rotateBy(-90)}
-              title="Rotate -90°"
-              className="inline-flex cursor-pointer items-center gap-0.5 rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              onClick={() => patch({ x: 0, y: 0 })}
+              className="cursor-pointer font-medium text-zinc-500 underline hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
             >
-              <RotateCcw className="h-2.5 w-2.5" />
-              -90°
+              Center
             </button>
-            <button
-              type="button"
-              onClick={() => rotateBy(90)}
-              title="Rotate +90°"
-              className="inline-flex cursor-pointer items-center gap-0.5 rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800"
-            >
-              <RotateCw className="h-2.5 w-2.5" />
-              +90°
-            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-2.5">
+          <div>
+            <div className="mb-1 flex justify-between text-[11px]">
+              <span className="font-medium text-zinc-500 dark:text-zinc-400">Pan X</span>
+              <span className="font-mono text-zinc-500 dark:text-zinc-400">{t.x}%</span>
+            </div>
+            <input
+              type="range"
+              min={-100}
+              max={100}
+              step={1}
+              value={t.x}
+              onChange={(e) => patch({ x: Number(e.target.value) })}
+              className="w-full"
+            />
           </div>
+          <div>
+            <div className="mb-1 flex justify-between text-[11px]">
+              <span className="font-medium text-zinc-500 dark:text-zinc-400">Pan Y</span>
+              <span className="font-mono text-zinc-500 dark:text-zinc-400">{t.y}%</span>
+            </div>
+            <input
+              type="range"
+              min={-100}
+              max={100}
+              step={1}
+              value={t.y}
+              onChange={(e) => patch({ y: Number(e.target.value) })}
+              className="w-full"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between text-[11px]">
+          <span className="font-medium text-zinc-500 dark:text-zinc-400">Rotate & Flip</span>
+          <span className="font-mono text-zinc-500 dark:text-zinc-400">{t.rotate}°</span>
         </div>
         <input
           type="range"
           min={-180}
           max={180}
-          step={5}
+          step={1}
           value={t.rotate}
           onChange={(e) => patch({ rotate: Number(e.target.value) })}
           className="w-full"
         />
+        <div className="grid grid-cols-4 gap-1">
+          <button
+            type="button"
+            onClick={() => rotateBy(-90)}
+            title="Rotate -90°"
+            className="inline-flex cursor-pointer items-center justify-center gap-0.5 rounded border border-zinc-200 bg-white py-1 text-[10px] font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          >
+            <RotateCcw className="h-2.5 w-2.5" />
+            -90°
+          </button>
+          <button
+            type="button"
+            onClick={() => rotateBy(90)}
+            title="Rotate +90°"
+            className="inline-flex cursor-pointer items-center justify-center gap-0.5 rounded border border-zinc-200 bg-white py-1 text-[10px] font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          >
+            <RotateCw className="h-2.5 w-2.5" />
+            +90°
+          </button>
+          <button
+            type="button"
+            onClick={() => patch({ flipX: !t.flipX })}
+            title="Flip horizontally"
+            className={`inline-flex cursor-pointer items-center justify-center gap-0.5 rounded border py-1 text-[10px] font-medium transition-colors ${
+              t.flipX
+                ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800'
+            }`}
+          >
+            <FlipHorizontal2 className="h-2.5 w-2.5" />
+            Flip H
+          </button>
+          <button
+            type="button"
+            onClick={() => patch({ flipY: !t.flipY })}
+            title="Flip vertically"
+            className={`inline-flex cursor-pointer items-center justify-center gap-0.5 rounded border py-1 text-[10px] font-medium transition-colors ${
+              t.flipY
+                ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800'
+            }`}
+          >
+            <FlipVertical2 className="h-2.5 w-2.5" />
+            Flip V
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -271,9 +359,10 @@ export function LinkTreeSiteEditor({
     setUploadError(null);
     try {
       const res = await compressImageForQr(file, {
-        maxWidth: 420,
-        maxHeight: 720,
-        maxBytes: 28000,
+        maxWidth: 1080,
+        maxHeight: 1920,
+        preserveAspect: true,
+        maxBytes: 120000,
       });
       patchStyle({ bgMode: 'image', bgImage: res.dataUrl });
     } catch (err) {
@@ -287,10 +376,10 @@ export function LinkTreeSiteEditor({
     if (!file) return;
     try {
       const res = await compressImageForQr(file, {
-        maxWidth: 64,
-        maxHeight: 64,
-        cropSquare: true,
-        maxBytes: 2400,
+        maxWidth: 256,
+        maxHeight: 256,
+        preserveAspect: true,
+        maxBytes: 24000,
       });
       const links = data.links.map((l, i) =>
         i === idx ? { ...l, icon: 'custom', customIcon: res.dataUrl } : l,
@@ -308,19 +397,19 @@ export function LinkTreeSiteEditor({
     try {
       if (target === 'avatar') {
         const res = await compressImageForQr(file, {
-          maxWidth: 220,
-          maxHeight: 220,
+          maxWidth: 512,
+          maxHeight: 512,
           cropSquare: false,
           preserveAspect: true,
-          maxBytes: 14000,
+          maxBytes: 60000,
         });
         onChange({ ...data, avatarMode: 'image', avatarValue: res.dataUrl });
       } else {
         const res = await compressImageForQr(file, {
-          maxWidth: 640,
-          maxHeight: 260,
+          maxWidth: 1280,
+          maxHeight: 520,
           preserveAspect: true,
-          maxBytes: 24000,
+          maxBytes: 90000,
         });
         patchStyle({ coverStyle: 'image', coverImage: res.dataUrl });
       }
@@ -866,6 +955,78 @@ export function LinkTreeSiteEditor({
                 </div>
               </div>
 
+              <div>
+                <span className="mb-1.5 block text-[11px] font-medium text-zinc-500">
+                  Button Animation
+                </span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(
+                    [
+                      { id: 'none', label: 'None' },
+                      { id: 'lift', label: 'Lift' },
+                      { id: 'pulse', label: 'Pulse' },
+                      { id: 'shimmer', label: 'Shimmer' },
+                      { id: 'glow', label: 'Glow' },
+                      { id: 'bounce', label: 'Bounce' },
+                      { id: 'wiggle', label: 'Wiggle' },
+                    ] as { id: LinkTreeButtonAnimation; label: string }[]
+                  ).map((anim) => (
+                    <button
+                      key={anim.id}
+                      type="button"
+                      onClick={() => patchStyle({ btnAnim: anim.id })}
+                      className={`cursor-pointer rounded-lg border py-1.5 text-xs font-medium transition-colors ${
+                        (st.btnAnim ?? 'lift') === anim.id
+                          ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                          : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100'
+                      }`}
+                    >
+                      {anim.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-2 text-xs dark:border-zinc-800 dark:bg-zinc-900/50">
+                <span className="font-medium text-zinc-700 dark:text-zinc-300">
+                  Staggered Fade-In
+                </span>
+                <input
+                  type="checkbox"
+                  checked={st.btnEntrance !== false}
+                  onChange={(e) => patchStyle({ btnEntrance: e.target.checked })}
+                  className="h-4 w-4 accent-zinc-950 dark:accent-zinc-100"
+                />
+              </label>
+
+              <div>
+                <span className="mb-1.5 block text-[11px] font-medium text-zinc-500">
+                  Button Spacing
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      { id: 'compact', label: 'Compact' },
+                      { id: 'normal', label: 'Normal' },
+                      { id: 'relaxed', label: 'Relaxed' },
+                    ] as { id: LinkTreeButtonSpacing; label: string }[]
+                  ).map((sp) => (
+                    <button
+                      key={sp.id}
+                      type="button"
+                      onClick={() => patchStyle({ btnSpacing: sp.id })}
+                      className={`cursor-pointer rounded-lg border py-1.5 text-xs font-medium transition-colors ${
+                        (st.btnSpacing ?? 'normal') === sp.id
+                          ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                          : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100'
+                      }`}
+                    >
+                      {sp.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div className="space-y-3">
                 <SwatchColorInput
                   label="Button Fill"
@@ -1193,10 +1354,59 @@ export function LinkTreeSiteEditor({
                     />
 
                     {data.avatarValue.trim() && (
-                      <ImageTransformControls
-                        value={st.avatarTransform}
-                        onChange={(avatarTransform) => patchStyle({ avatarTransform })}
-                      />
+                      <>
+                        <ImageTransformControls
+                          value={st.avatarTransform}
+                          onChange={(avatarTransform) => patchStyle({ avatarTransform })}
+                        />
+                        <div>
+                          <span className="mb-1.5 block text-[11px] font-medium text-zinc-500">
+                            Frame Backdrop
+                          </span>
+                          <div className="grid grid-cols-4 gap-1.5">
+                            {(
+                              [
+                                { id: 'transparent', label: 'None' },
+                                { id: 'white', label: 'White' },
+                                { id: 'dark', label: 'Dark' },
+                                { id: 'accent', label: 'Accent' },
+                              ] as { id: LinkTreeAvatarBg; label: string }[]
+                            ).map((bg) => (
+                              <button
+                                key={bg.id}
+                                type="button"
+                                onClick={() => patchStyle({ avatarBg: bg.id })}
+                                className={`cursor-pointer rounded-lg border py-1 text-[11px] font-medium transition-colors ${
+                                  (st.avatarBg ?? 'transparent') === bg.id
+                                    ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                                    : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100'
+                                }`}
+                              >
+                                {bg.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="mb-1 flex justify-between text-[11px]">
+                            <span className="font-medium text-zinc-500">Inner Padding</span>
+                            <span className="font-mono text-zinc-500">
+                              {st.avatarPadding ?? 0}px
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={16}
+                            step={1}
+                            value={st.avatarPadding ?? 0}
+                            onChange={(e) =>
+                              patchStyle({ avatarPadding: Number(e.target.value) })
+                            }
+                            className="w-full"
+                          />
+                        </div>
+                      </>
                     )}
                   </div>
                 ) : (
@@ -1219,12 +1429,13 @@ export function LinkTreeSiteEditor({
                 <span className="mb-1.5 block text-[11px] font-medium text-zinc-500">
                   Avatar Size
                 </span>
-                <div className="grid grid-cols-3 gap-1.5">
+                <div className="grid grid-cols-4 gap-1.5">
                   {(
                     [
-                      { id: 'sm', label: 'Small' },
-                      { id: 'md', label: 'Medium' },
-                      { id: 'lg', label: 'Large' },
+                      { id: 'sm', label: 'S' },
+                      { id: 'md', label: 'M' },
+                      { id: 'lg', label: 'L' },
+                      { id: 'xl', label: 'XL' },
                     ] as { id: LinkTreeAvatarSize; label: string }[]
                   ).map((sz) => (
                     <button
@@ -1247,19 +1458,19 @@ export function LinkTreeSiteEditor({
                 <span className="mb-1.5 block text-[11px] font-medium text-zinc-500">
                   Avatar Shape
                 </span>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {(['circle', 'rounded'] as const).map((shape) => (
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(['circle', 'rounded', 'wide'] as const).map((shape) => (
                     <button
                       key={shape}
                       type="button"
                       onClick={() => patchStyle({ avatarShape: shape })}
-                      className={`rounded-lg border py-1.5 text-xs font-medium capitalize ${
+                      className={`cursor-pointer rounded-lg border py-1.5 text-[11px] font-medium transition-colors ${
                         st.avatarShape === shape
                           ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
-                          : 'border-zinc-200 bg-white text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400'
+                          : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100'
                       }`}
                     >
-                      {shape === 'circle' ? 'Circle' : 'Rounded Box'}
+                      {shape === 'circle' ? 'Circle' : shape === 'rounded' ? 'Rounded' : 'Wide Logo'}
                     </button>
                   ))}
                 </div>
@@ -1351,6 +1562,18 @@ export function LinkTreeSiteEditor({
                         className="min-w-0 flex-1 rounded border border-zinc-200 bg-white px-2 py-1 text-[11px] dark:border-zinc-800 dark:bg-zinc-950"
                       />
                     </div>
+                    <input
+                      type="text"
+                      placeholder="Subtitle (optional)"
+                      value={item.subtitle || ''}
+                      onChange={(e) => {
+                        const links = data.links.map((l, i) =>
+                          i === idx ? { ...l, subtitle: e.target.value } : l,
+                        );
+                        onChange({ ...data, links });
+                      }}
+                      className="w-full rounded border border-zinc-200 bg-white px-2 py-1 text-[11px] text-zinc-600 placeholder:text-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300"
+                    />
                     <div className="flex items-center gap-1">
                       <input
                         type="url"

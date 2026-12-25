@@ -82,3 +82,101 @@ input[type='range'] {
     font-size: 16px !important;
   }
 }
+
+/* Link Tree button animations */
+@keyframes lt-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.022); }
+}
+
+@keyframes lt-shimmer {
+  0% { transform: translateX(-140%) skewX(-18deg); }
+  55%, 100% { transform: translateX(240%) skewX(-18deg); }
+}
+
+@keyframes lt-wiggle {
+  0%, 84%, 100% { transform: rotate(0deg); }
+  88% { transform: rotate(-1.4deg); }
+  92% { transform: rotate(1.4deg); }
+  96% { transform: rotate(-0.8deg); }
+}
+
+@keyframes lt-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.lt-anim-lift {
+  transition: transform 200ms ease, box-shadow 200ms ease;
+}
+.lt-anim-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.18);
+}
+
+.lt-anim-pulse {
+  animation: lt-pulse 2.6s ease-in-out infinite;
+}
+
+.lt-anim-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.lt-anim-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.34),
+    transparent
+  );
+  animation: lt-shimmer 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.lt-anim-glow {
+  transition: box-shadow 220ms ease, transform 200ms ease;
+  box-shadow: 0 0 12px -2px var(--lt-glow-color, rgba(37, 99, 235, 0.45));
+}
+.lt-anim-glow:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 22px 0 var(--lt-glow-color, rgba(37, 99, 235, 0.7));
+}
+
+.lt-anim-bounce {
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.lt-anim-bounce:hover {
+  transform: translateY(-3px) scale(1.02);
+}
+
+.lt-anim-wiggle {
+  animation: lt-wiggle 3.6s ease-in-out infinite;
+}
+
+.lt-entrance {
+  animation: lt-fade-up 0.38s ease-out both;
+  animation-delay: calc(var(--lt-idx, 0) * 55ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lt-anim-lift,
+  .lt-anim-pulse,
+  .lt-anim-shimmer::after,
+  .lt-anim-glow,
+  .lt-anim-bounce,
+  .lt-anim-wiggle,
+  .lt-entrance {
+    animation: none !important;
+    transition: none !important;
+  }
+}

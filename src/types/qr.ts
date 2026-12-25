@@ -210,16 +210,28 @@ export type LinkTreeButtonRadius = 'sharp' | 'rounded' | 'pill';
 export type LinkTreeFont = 'sans' | 'serif' | 'display' | 'mono';
 export type LinkTreeAlign = 'center' | 'left';
 export type LinkTreeLayout = 'list' | 'grid';
-export type LinkTreeAvatarShape = 'circle' | 'rounded';
-export type LinkTreeAvatarSize = 'sm' | 'md' | 'lg';
+export type LinkTreeAvatarShape = 'circle' | 'rounded' | 'wide';
+export type LinkTreeAvatarSize = 'sm' | 'md' | 'lg' | 'xl';
+export type LinkTreeAvatarBg = 'transparent' | 'white' | 'dark' | 'accent';
+export type LinkTreeButtonAnimation =
+  | 'none'
+  | 'lift'
+  | 'pulse'
+  | 'shimmer'
+  | 'glow'
+  | 'bounce'
+  | 'wiggle';
+export type LinkTreeButtonSpacing = 'compact' | 'normal' | 'relaxed';
 export type LinkTreeCoverStyle = 'none' | 'accent' | 'gradient' | 'image';
 
 export interface ImageTransform {
-  zoom: number; // 50 - 250 (%)
-  x: number; // -50 - 50 (%)
-  y: number; // -50 - 50 (%)
+  zoom: number; // 25 - 500 (%)
+  x: number; // -100 - 100 (%)
+  y: number; // -100 - 100 (%)
   rotate: number; // -180 - 180 (deg)
   fit: 'cover' | 'contain';
+  flipX?: boolean;
+  flipY?: boolean;
 }
 
 export interface LinkTreeStyle {
@@ -239,11 +251,16 @@ export interface LinkTreeStyle {
   btnColor: string;
   btnTextColor: string;
   btnBorderColor: string;
+  btnAnim?: LinkTreeButtonAnimation;
+  btnEntrance?: boolean;
+  btnSpacing?: LinkTreeButtonSpacing;
   font: LinkTreeFont;
   align: LinkTreeAlign;
   layout: LinkTreeLayout;
   avatarShape: LinkTreeAvatarShape;
   avatarSize?: LinkTreeAvatarSize;
+  avatarBg?: LinkTreeAvatarBg;
+  avatarPadding?: number;
   avatarTransform?: ImageTransform;
   coverStyle: LinkTreeCoverStyle;
   coverImage: string;
@@ -253,6 +270,7 @@ export interface LinkTreeStyle {
 export interface LinkTreeItem {
   id: string;
   title: string;
+  subtitle?: string;
   url: string;
   icon: string;
   customIcon?: string;

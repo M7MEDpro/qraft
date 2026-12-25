@@ -2,10 +2,13 @@ import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
 import type {
   ImageTransform,
   LinkTreeAlign,
+  LinkTreeAvatarBg,
   LinkTreeAvatarShape,
   LinkTreeAvatarSize,
   LinkTreeBgMode,
+  LinkTreeButtonAnimation,
   LinkTreeButtonRadius,
+  LinkTreeButtonSpacing,
   LinkTreeButtonStyle,
   LinkTreeCoverStyle,
   LinkTreeData,
@@ -22,6 +25,8 @@ export const DEFAULT_IMAGE_TRANSFORM: ImageTransform = {
   y: 0,
   rotate: 0,
   fit: 'cover',
+  flipX: false,
+  flipY: false,
 };
 
 export const DEFAULT_LINK_TREE_STYLE: LinkTreeStyle = {
@@ -40,11 +45,16 @@ export const DEFAULT_LINK_TREE_STYLE: LinkTreeStyle = {
   btnColor: '#FFFFFF',
   btnTextColor: '#09090B',
   btnBorderColor: '#E4E4E7',
+  btnAnim: 'lift',
+  btnEntrance: true,
+  btnSpacing: 'normal',
   font: 'sans',
   align: 'center',
   layout: 'list',
   avatarShape: 'circle',
   avatarSize: 'md',
+  avatarBg: 'transparent',
+  avatarPadding: 0,
   coverStyle: 'none',
   coverImage: '',
 };
@@ -168,9 +178,58 @@ export const LINK_TREE_TEMPLATES: LinkTreeTemplate[] = [
       coverStyle: 'accent',
     },
   },
+  {
+    id: 'royal-blueprint',
+    name: 'Royal Blueprint',
+    theme: 'dark',
+    accent: '#2563EB',
+    style: {
+      ...DEFAULT_LINK_TREE_STYLE,
+      bgMode: 'gradient',
+      bgColor: '#1E40AF',
+      bgColor2: '#1D4ED8',
+      bgAngle: 145,
+      pattern: 'grid',
+      textColor: '#FFFFFF',
+      subtextColor: '#BFDBFE',
+      btnStyle: 'fill',
+      btnRadius: 'rounded',
+      btnColor: '#FFFFFF',
+      btnTextColor: '#0F172A',
+      btnBorderColor: '#DBEAFE',
+      btnAnim: 'shimmer',
+      font: 'display',
+      avatarShape: 'rounded',
+    },
+  },
+  {
+    id: 'midnight-glass',
+    name: 'Midnight Glass',
+    theme: 'dark',
+    accent: '#6366F1',
+    style: {
+      ...DEFAULT_LINK_TREE_STYLE,
+      bgMode: 'gradient',
+      bgColor: '#09090B',
+      bgColor2: '#1E1B4B',
+      bgAngle: 145,
+      pattern: 'dots',
+      textColor: '#FAFAFA',
+      subtextColor: '#A1A1AA',
+      btnStyle: 'glass',
+      btnRadius: 'pill',
+      btnColor: '#FFFFFF',
+      btnTextColor: '#FFFFFF',
+      btnBorderColor: '#3F3F46',
+      btnAnim: 'glow',
+      font: 'sans',
+    },
+  },
 ];
 
-type CompactTransformWire = [number, number, number, number, 0 | 1];
+type CompactTransformWire =
+  | [number, number, number, number, 0 | 1]
+  | [number, number, number, number, 0 | 1, number];
 
 interface CompactStyleWire {
   bm?: LinkTreeBgMode;
@@ -189,11 +248,16 @@ interface CompactStyleWire {
   bc?: string;
   bt?: string;
   bb?: string;
+  an?: LinkTreeButtonAnimation;
+  en?: 0 | 1;
+  sp?: LinkTreeButtonSpacing;
   fn?: LinkTreeFont;
   al?: LinkTreeAlign;
   ly?: LinkTreeLayout;
   as?: LinkTreeAvatarShape;
   az?: LinkTreeAvatarSize;
+  ab?: LinkTreeAvatarBg;
+  ap?: number;
   at?: CompactTransformWire;
   cs?: LinkTreeCoverStyle;
   ci?: string;
@@ -212,24 +276,28 @@ function isDefaultTransform(t?: ImageTransform): boolean {
     t.x === d.x &&
     t.y === d.y &&
     t.rotate === d.rotate &&
-    t.fit === d.fit
+    t.fit === d.fit &&
+    Boolean(t.flipX) === Boolean(d.flipX) &&
+    Boolean(t.flipY) === Boolean(d.flipY)
   );
 }
 
 function serializeTransform(t?: ImageTransform): CompactTransformWire | undefined {
   if (!t || isDefaultTransform(t)) return undefined;
-  return [
-    Math.round(clamp(t.zoom, 50, 250)),
-    Math.round(clamp(t.x, -50, 50)),
-    Math.round(clamp(t.y, -50, 50)),
+  const flipMask = (t.flipX ? 1 : 0) | (t.flipY ? 2 : 0);
+  const base: [number, number, number, number, 0 | 1] = [
+    Math.round(clamp(t.zoom, 25, 500)),
+    Math.round(clamp(t.x, -100, 100)),
+    Math.round(clamp(t.y, -100, 100)),
     Math.round(clamp(t.rotate, -180, 180)),
     t.fit === 'contain' ? 1 : 0,
   ];
+  return flipMask > 0 ? [...base, flipMask] : base;
 }
 
 function deserializeTransform(raw: unknown): ImageTransform | undefined {
   if (!Array.isArray(raw) || raw.length < 5) return undefined;
-  const [zoom, x, y, rotate, fitCode] = raw;
+  const [zoom, x, y, rotate, fitCode, flipMask] = raw;
   if (
     typeof zoom !== 'number' ||
     typeof x !== 'number' ||
@@ -238,14 +306,22 @@ function deserializeTransform(raw: unknown): ImageTransform | undefined {
   ) {
     return undefined;
   }
+  const mask = typeof flipMask === 'number' ? flipMask : 0;
   return {
-    zoom: clamp(zoom, 50, 250),
-    x: clamp(x, -50, 50),
-    y: clamp(y, -50, 50),
+    zoom: clamp(zoom, 25, 500),
+    x: clamp(x, -100, 100),
+    y: clamp(y, -100, 100),
     rotate: clamp(rotate, -180, 180),
     fit: fitCode === 1 ? 'contain' : 'cover',
+    flipX: (mask & 1) === 1,
+    flipY: (mask & 2) === 2,
   };
 }
+
+type CompactLinkTuple =
+  | [string, string, string]
+  | [string, string, string, string]
+  | [string, string, string, string, string];
 
 interface CompactTreeWire {
   n: string;
@@ -255,7 +331,7 @@ interface CompactTreeWire {
   t?: LinkTreeTheme;
   a?: string;
   s?: CompactStyleWire;
-  l: ([string, string, string] | [string, string, string, string])[];
+  l: CompactLinkTuple[];
 }
 
 const VALID_THEMES: LinkTreeTheme[] = ['light', 'dark', 'stone', 'contrast'];
@@ -366,15 +442,41 @@ function wireToLinkTreeData(
     btnColor: isHex(s?.bc) ? s.bc : baseStyle.btnColor,
     btnTextColor: isHex(s?.bt) ? s.bt : baseStyle.btnTextColor,
     btnBorderColor: isHex(s?.bb) ? s.bb : baseStyle.btnBorderColor,
+    btnAnim:
+      s?.an === 'none' ||
+      s?.an === 'lift' ||
+      s?.an === 'pulse' ||
+      s?.an === 'shimmer' ||
+      s?.an === 'glow' ||
+      s?.an === 'bounce' ||
+      s?.an === 'wiggle'
+        ? s.an
+        : baseStyle.btnAnim,
+    btnEntrance: typeof s?.en === 'number' ? s.en === 1 : baseStyle.btnEntrance,
+    btnSpacing:
+      s?.sp === 'compact' || s?.sp === 'normal' || s?.sp === 'relaxed'
+        ? s.sp
+        : baseStyle.btnSpacing,
     font:
       s?.fn === 'serif' || s?.fn === 'display' || s?.fn === 'mono' || s?.fn === 'sans'
         ? s.fn
         : baseStyle.font,
     align: s?.al === 'left' || s?.al === 'center' ? s.al : baseStyle.align,
     layout: s?.ly === 'grid' || s?.ly === 'list' ? s.ly : baseStyle.layout,
-    avatarShape: s?.as === 'rounded' || s?.as === 'circle' ? s.as : baseStyle.avatarShape,
+    avatarShape:
+      s?.as === 'rounded' || s?.as === 'circle' || s?.as === 'wide'
+        ? s.as
+        : baseStyle.avatarShape,
     avatarSize:
-      s?.az === 'sm' || s?.az === 'md' || s?.az === 'lg' ? s.az : baseStyle.avatarSize,
+      s?.az === 'sm' || s?.az === 'md' || s?.az === 'lg' || s?.az === 'xl'
+        ? s.az
+        : baseStyle.avatarSize,
+    avatarBg:
+      s?.ab === 'transparent' || s?.ab === 'white' || s?.ab === 'dark' || s?.ab === 'accent'
+        ? s.ab
+        : baseStyle.avatarBg,
+    avatarPadding:
+      typeof s?.ap === 'number' ? clamp(s.ap, 0, 16) : baseStyle.avatarPadding,
     avatarTransform: deserializeTransform(s?.at),
     coverStyle:
       s?.cs === 'accent' || s?.cs === 'gradient' || s?.cs === 'image' || s?.cs === 'none'
@@ -394,16 +496,14 @@ function wireToLinkTreeData(
     accent: isHex(wire.a) ? wire.a : '#18181B',
     style,
     links: wire.l
-      .filter(
-        (row): row is [string, string, string] | [string, string, string, string] =>
-          Array.isArray(row) && row.length >= 2,
-      )
+      .filter((row): row is CompactLinkTuple => Array.isArray(row) && row.length >= 2)
       .map((row, idx) => ({
         id: `link-${idx}-${Date.now()}`,
         title: String(row[0] ?? ''),
         url: String(row[1] ?? ''),
         icon: String(row[2] ?? 'link'),
         ...(typeof row[3] === 'string' && row[3] ? { customIcon: row[3] } : {}),
+        ...(typeof row[4] === 'string' && row[4] ? { subtitle: row[4] } : {}),
       })),
   };
 }
@@ -412,25 +512,32 @@ export function encodeLinkTree(data: LinkTreeData): string {
   const modeMap = { initials: 'i', icon: 'c', image: 'u' } as const;
   const st = data.style ?? DEFAULT_LINK_TREE_STYLE;
 
-  const avatarBin =
+  const rawAvatarBin =
     data.avatarMode === 'image' && data.avatarValue.startsWith('data:image/')
       ? dataUrlToBinary(data.avatarValue)
       : null;
+  const avatarBin = rawAvatarBin && rawAvatarBin.bytes.length <= 65535 ? rawAvatarBin : null;
 
-  const coverBin =
+  const rawCoverBin =
     st.coverStyle === 'image' && st.coverImage.startsWith('data:image/')
       ? dataUrlToBinary(st.coverImage)
       : null;
+  const coverBin = rawCoverBin && rawCoverBin.bytes.length <= 65535 ? rawCoverBin : null;
 
   const wire: CompactTreeWire = {
     n: data.name.trim(),
     l: data.links
       .filter((item) => item.title.trim() || item.url.trim())
-      .map((item) =>
-        item.icon === 'custom' && item.customIcon?.trim()
-          ? [item.title.trim(), item.url.trim(), item.icon, item.customIcon.trim()]
-          : [item.title.trim(), item.url.trim(), item.icon || 'link'],
-      ),
+      .map((item): CompactLinkTuple => {
+        const title = item.title.trim();
+        const url = item.url.trim();
+        const icon = item.icon || 'link';
+        const customIcon = item.icon === 'custom' && item.customIcon?.trim() ? item.customIcon.trim() : '';
+        const subtitle = item.subtitle?.trim() || '';
+        if (subtitle) return [title, url, icon, customIcon, subtitle];
+        if (customIcon) return [title, url, icon, customIcon];
+        return [title, url, icon];
+      }),
   };
   if (data.bio.trim()) wire.b = data.bio.trim();
   if (data.avatarMode !== 'initials') wire.m = modeMap[data.avatarMode];
@@ -457,11 +564,20 @@ export function encodeLinkTree(data: LinkTreeData): string {
   if (st.btnColor.toUpperCase() !== d.btnColor) s.bc = st.btnColor;
   if (st.btnTextColor.toUpperCase() !== d.btnTextColor) s.bt = st.btnTextColor;
   if (st.btnBorderColor.toUpperCase() !== d.btnBorderColor) s.bb = st.btnBorderColor;
+  if (st.btnAnim && st.btnAnim !== d.btnAnim) s.an = st.btnAnim;
+  if (typeof st.btnEntrance === 'boolean' && st.btnEntrance !== d.btnEntrance) {
+    s.en = st.btnEntrance ? 1 : 0;
+  }
+  if (st.btnSpacing && st.btnSpacing !== d.btnSpacing) s.sp = st.btnSpacing;
   if (st.font !== d.font) s.fn = st.font;
   if (st.align !== d.align) s.al = st.align;
   if (st.layout !== d.layout) s.ly = st.layout;
   if (st.avatarShape !== d.avatarShape) s.as = st.avatarShape;
   if (st.avatarSize && st.avatarSize !== d.avatarSize) s.az = st.avatarSize;
+  if (st.avatarBg && st.avatarBg !== d.avatarBg) s.ab = st.avatarBg;
+  if (typeof st.avatarPadding === 'number' && st.avatarPadding !== d.avatarPadding) {
+    s.ap = st.avatarPadding;
+  }
   const at = serializeTransform(st.avatarTransform);
   if (data.avatarMode === 'image' && at) s.at = at;
   if (st.coverStyle !== d.coverStyle) s.cs = st.coverStyle;
