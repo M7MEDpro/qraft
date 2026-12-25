@@ -1,5 +1,6 @@
 import jsQR from 'jsqr';
 import { svgToCanvas } from './qr-export';
+import { SITE_URL } from './link-tree';
 
 function hexToRgb(hex: string): [number, number, number] | null {
   const clean = hex.replace(/^#/, '').trim();
@@ -72,7 +73,7 @@ export async function verifyQrScannability(
     const result = jsQR(imageData.data, canvas.width, canvas.height, {
       inversionAttempts: 'attemptBoth',
     });
-    const expected = expectedPayload.trim() ? expectedPayload : 'https://qraft.vercel.app';
+    const expected = expectedPayload.trim() ? expectedPayload : SITE_URL;
     const verified = Boolean(result && result.data === expected);
     return {
       verified,

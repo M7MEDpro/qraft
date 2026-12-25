@@ -1,6 +1,7 @@
 import QRCode from 'qrcode';
 import type { QrStyleConfig } from '../types/qr';
 import { getVectorIcon } from './icon-registry';
+import { SITE_URL } from './link-tree';
 
 export interface QrRenderResult {
   svg: string;
@@ -188,7 +189,7 @@ function renderDataModule(
 }
 
 export function renderQrSvg(payload: string, style: QrStyleConfig): QrRenderResult {
-  const safePayload = payload.trim() ? payload : 'https://qraft.vercel.app';
+  const safePayload = payload.trim() ? payload : SITE_URL;
   const byteLength = new TextEncoder().encode(safePayload).length;
 
   let qr: ReturnType<typeof QRCode.create> | null = null;

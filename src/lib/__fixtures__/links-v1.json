@@ -1,0 +1,181 @@
+{
+  "plain": {
+    "encoded": "TZC7jsIwEEV_xZpiq4iwW6ZDVEiLREcRpZiQ2cRax2PZw0NCfBc9X8Ykwgh39865nscVPFSwcnQxW449eijAQVXXsOMof-wsmz21yQppZRAJqSpLuuAYHC0OPKrbO24JmqKGjU-CfcTJzazN3ot-6znxa_0_dZupbQ642bL-xWc542v2ggcxJ4tmP6CkVQgf0TMuRip_lt_L_LR4njhUrmkKaHXbXeTuqJ90lGzvKZovEwYW1qHCoPJxN2u0kTV7mo6zhdsT",
+    "decoded": {
+      "name": "Alex Morgan",
+      "bio": "Product designer & photographer · Cairo",
+      "avatarMode": "initials",
+      "avatarValue": "AM",
+      "theme": "light",
+      "accent": "#18181B",
+      "style": {
+        "bgMode": "solid",
+        "bgColor": "#FAFAFA",
+        "bgColor2": "#E4E4E7",
+        "bgAngle": 145,
+        "bgImage": "",
+        "bgBlur": 0,
+        "bgOverlay": 35,
+        "pattern": "none",
+        "textColor": "#09090B",
+        "subtextColor": "#71717A",
+        "btnStyle": "fill",
+        "btnRadius": "rounded",
+        "btnColor": "#FFFFFF",
+        "btnTextColor": "#09090B",
+        "btnBorderColor": "#E4E4E7",
+        "btnAnim": "lift",
+        "btnEntrance": true,
+        "btnSpacing": "normal",
+        "font": "sans",
+        "align": "center",
+        "layout": "list",
+        "avatarShape": "circle",
+        "avatarSize": "md",
+        "avatarBg": "transparent",
+        "avatarPadding": 0,
+        "coverStyle": "none",
+        "coverImage": ""
+      },
+      "links": [
+        {
+          "title": "Portfolio Website",
+          "url": "https://example.com",
+          "icon": "globe"
+        },
+        {
+          "title": "Instagram",
+          "url": "https://instagram.com",
+          "icon": "instagram"
+        },
+        {
+          "title": "LinkedIn",
+          "url": "https://linkedin.com",
+          "icon": "linkedin"
+        },
+        {
+          "title": "Contact via WhatsApp",
+          "url": "https://wa.me/201000000000",
+          "icon": "whatsapp"
+        }
+      ]
+    }
+  },
+  "arabic": {
+    "encoded": "TVBLTsMwEL1KNN1G-VWBKLu0JCs4QZSF8yGNcBIrNhRUdYMIIC5SQEJVhVhwE_s2jIMq1bJH783njWc20EEIapRf-PZgAoUwTUG9yp38lN9o39G5EoLx0LbXxGor23Nc53gwuF4RwQljCPHKg9wbWHhQb_IXMjOFy77uMVDdk5bRyir6Fllxy8UEjtInYZtarKshy0zI_z_3o0Y1GmieDblTT-oR7Qt2-kCBO0yJrhAIBCUZbhAShDPPP5vHC2Qcwg3kLfrqgZRN1Ql05rXOcRL33Is09TR143kUTBQVXN83gU2qveC6QaFzkiCJkqWWnehyceHHri4ZkLKGUo111Ym4HmMWe3GQ6IVd65WXDWeUPMB2-wc",
+    "decoded": {
+      "name": "محمد",
+      "bio": "مصمم من القاهرة",
+      "avatarMode": "initials",
+      "avatarValue": "AM",
+      "theme": "dark",
+      "accent": "#2563EB",
+      "style": {
+        "bgMode": "gradient",
+        "bgColor": "#0F172A",
+        "bgColor2": "#1E3A8A",
+        "bgAngle": 155,
+        "bgImage": "",
+        "bgBlur": 0,
+        "bgOverlay": 35,
+        "pattern": "dots",
+        "textColor": "#F8FAFC",
+        "subtextColor": "#CBD5E1",
+        "btnStyle": "fill",
+        "btnRadius": "pill",
+        "btnColor": "#FFFFFF",
+        "btnTextColor": "#0F172A",
+        "btnBorderColor": "#E2E8F0",
+        "btnAnim": "lift",
+        "btnEntrance": true,
+        "btnSpacing": "normal",
+        "font": "display",
+        "align": "center",
+        "layout": "list",
+        "avatarShape": "circle",
+        "avatarSize": "md",
+        "avatarBg": "transparent",
+        "avatarPadding": 0,
+        "coverStyle": "none",
+        "coverImage": ""
+      },
+      "links": [
+        {
+          "title": "واتساب",
+          "url": "https://wa.me/201000000000",
+          "icon": "whatsapp",
+          "subtitle": "رد سريع"
+        },
+        {
+          "title": "Logo",
+          "url": "example.com",
+          "icon": "custom",
+          "customIcon": "https://example.com/l.png"
+        }
+      ]
+    }
+  },
+  "photos": {
+    "encoded": "v2.AS1NUEtOwzAQvUo13ZomTmWosmtLsuIGURduEtKIfKzEVUFVN4gA4iIFJFRViAU3sW_DTFClWvb4Pc-b57G3UIEPtjNfuA7AoAA_isC-mr35NN8Y3_FwpbVqfcfZyFGZOp7L3dPA5GYldSuVQojTHM1hgIVH-2Z-YcEiuKmzGhPpvSxVkY7iukQWr1vdg5P1WdopRqrKYLFgsPxv7sd2thtgeB6YvX2yjxhf8KYPNChRssZd457I5g6hRDj0xOU4mCFrwd_CkmRZI5M8rTQeLjPSuCG_8qZEPaI8GE8nPUUHLgQD1bvWuqULYtKEk3Aazsm2p_PZtQg4lTRIVV4UhKnqzJxeMQy8YBLSf93Sjyd5qwr5QM2iOOLCZYJdCMZdxhnHl8fYNuSlzFLY7f4AAQAiUklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAAEAIlJJRkYaAAAAV0VCUFZQOEwNAAAALwAAABAHEBERiIj-BwA",
+    "decoded": {
+      "name": "محمد",
+      "bio": "مصمم من القاهرة",
+      "avatarMode": "image",
+      "avatarValue": "data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==",
+      "theme": "dark",
+      "accent": "#2563EB",
+      "style": {
+        "bgMode": "gradient",
+        "bgColor": "#0F172A",
+        "bgColor2": "#1E3A8A",
+        "bgAngle": 155,
+        "bgImage": "",
+        "bgBlur": 0,
+        "bgOverlay": 35,
+        "pattern": "dots",
+        "textColor": "#F8FAFC",
+        "subtextColor": "#CBD5E1",
+        "btnStyle": "fill",
+        "btnRadius": "pill",
+        "btnColor": "#FFFFFF",
+        "btnTextColor": "#0F172A",
+        "btnBorderColor": "#E2E8F0",
+        "btnAnim": "lift",
+        "btnEntrance": true,
+        "btnSpacing": "normal",
+        "font": "display",
+        "align": "center",
+        "layout": "list",
+        "avatarShape": "circle",
+        "avatarSize": "md",
+        "avatarBg": "transparent",
+        "avatarPadding": 0,
+        "coverStyle": "image",
+        "coverImage": "data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==",
+        "avatarTransform": {
+          "zoom": 150,
+          "x": 5,
+          "y": -5,
+          "rotate": 10,
+          "fit": "contain",
+          "flipX": true,
+          "flipY": false
+        }
+      },
+      "links": [
+        {
+          "title": "واتساب",
+          "url": "https://wa.me/201000000000",
+          "icon": "whatsapp",
+          "subtitle": "رد سريع"
+        },
+        {
+          "title": "Logo",
+          "url": "example.com",
+          "icon": "custom",
+          "customIcon": "https://example.com/l.png"
+        }
+      ]
+    }
+  }
+}

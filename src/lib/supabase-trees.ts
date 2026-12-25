@@ -1,4 +1,5 @@
 import type { LinkTreeData } from '../types/qr';
+import { normalizeLinkTree, SITE_URL } from './link-tree';
 
 const SUPABASE_URL =
   import.meta.env.VITE_SUPABASE_URL || 'https://fbexkbsxtockidtuursn.supabase.co';
@@ -25,7 +26,7 @@ function rpcHeaders(): HeadersInit {
   };
 }
 
-async function callRpc<T>(fnName: string, body: Record<string, unknown>): Promise<T> {
+export async function callRpc<T>(fnName: string, body: Record<string, unknown>): Promise<T> {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fnName}`, {
     method: 'POST',
     headers: rpcHeaders(),
@@ -80,7 +81,7 @@ export async function fetchDeployedLinkTree(id: string): Promise<LinkTreeData | 
   );
 
   const row = rows?.[0];
-  return row?.data ?? null;
+  return row ? normalizeLinkTree(row.data) : null;
 }
 
 export async function updateDeployedLinkTree(
@@ -107,14 +108,26 @@ export async function updateDeployedLinkTree(
 
 export function buildDeployedLiveUrl(id: string, origin?: string): string {
   const base =
-    origin ?? (typeof window !== 'undefined' ? window.location.origin : 'https://qraft-zeta.vercel.app');
+    origin ?? (typeof window !== 'undefined' ? window.location.origin : SITE_URL);
   return `${base}/p/${encodeURIComponent(id)}`;
 }
 
+/** The key sits after the #, which browsers never send to a server. */
 export function buildDeployedEditUrl(id: string, editToken: string, origin?: string): string {
   const base =
-    origin ?? (typeof window !== 'undefined' ? window.location.origin : 'https://qraft-zeta.vercel.app');
-  return `${base}/?edit=${encodeURIComponent(id)}&key=${encodeURIComponent(editToken)}`;
+    origin ?? (typeof window !== 'undefined' ? window.location.origin : SITE_URL);
+  return `${base}/links#edit=${encodeURIComponent(id)}&key=${encodeURIComponent(editToken)}`;
+}
+
+/** Reads an edit link, in the current form or the older ?edit=&key= form. */
+export function parseEditLink(search: string, hash: string): { id: string; key: string } | null {
+  for (const raw of [hash.replace(/^#/, ''), search]) {
+    const params = new URLSearchParams(raw);
+    const id = params.get('edit')?.trim();
+    const key = params.get('key')?.trim();
+    if (id && key) return { id, key };
+  }
+  return null;
 }
 
 export function loadSavedDeployments(): SavedDeployment[] {

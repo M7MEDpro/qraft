@@ -1,4 +1,5 @@
 import type { ContentState, QrContentType, SocialPlatform } from '../types/qr';
+import { SITE_URL } from './link-tree';
 
 function escapeWifi(val: string): string {
   return val.replace(/([\\;,:"])/g, '\\$1');
@@ -244,7 +245,7 @@ export function detectPayloadType(raw: string): { label: string; isUrl: boolean 
 }
 
 export const DEFAULT_CONTENT_STATE: ContentState = {
-  url: { url: 'https://qraft.vercel.app' },
+  url: { url: SITE_URL },
   text: { text: '' },
   wifi: { ssid: '', password: '', encryption: 'WPA', hidden: false },
   vcard: {
