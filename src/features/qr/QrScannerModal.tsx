@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, ExternalLink, ScanLine, Upload, X } from 'lucide-react';
-import { decodeQrFromImageFile } from '../lib/qr-verify';
-import { detectPayloadType } from '../lib/payloads';
+import { decodeQrFromImageFile } from '../../lib/qr-verify';
+import { detectPayloadType } from '../../lib/payloads';
 
 interface QrScannerModalProps {
   open: boolean;
@@ -110,11 +110,11 @@ export function QrScannerModal({ open, onClose, onLoadIntoStudio }: QrScannerMod
             onClick={() => fileRef.current?.click()}
             className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-zinc-300 bg-zinc-50/70 px-4 py-8 text-center transition-colors hover:border-zinc-500 dark:border-zinc-700 dark:bg-zinc-900/50"
           >
-            <Upload className="h-5 w-5 text-zinc-400" />
+            <Upload className="h-5 w-5 text-zinc-500" />
             <div className="text-xs font-medium text-zinc-800 dark:text-zinc-200">
               {loading ? 'Decoding image...' : 'Drop a QR image, click to upload, or press Ctrl+V'}
             </div>
-            <p className="text-[11px] text-zinc-500">
+            <p className="text-xs text-zinc-500">
               Works with PNG, transparent PNG, JPG, and WebP — processed 100% locally.
             </p>
           </div>
@@ -128,7 +128,7 @@ export function QrScannerModal({ open, onClose, onLoadIntoStudio }: QrScannerMod
           {decoded && detected && (
             <div className="space-y-3 rounded-lg border border-zinc-200 bg-zinc-50 p-3.5 dark:border-zinc-800 dark:bg-zinc-950">
               <div className="flex items-center justify-between">
-                <span className="rounded bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                   Decoded · {detected.label}
                 </span>
                 <button

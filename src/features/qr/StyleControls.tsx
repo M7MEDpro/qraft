@@ -20,10 +20,12 @@ import type {
   EyeOuterStyle,
   FrameStyle,
   QrStyleConfig,
-} from '../types/qr';
-import { COLOR_SWATCHES, DEFAULT_QR_STYLE, QR_PRESETS } from '../lib/presets';
-import { VECTOR_ICONS } from '../lib/icon-registry';
-import { extractLogoAlphaMask } from '../lib/image-compress';
+} from '../../types/qr';
+import { COLOR_SWATCHES, DEFAULT_QR_STYLE } from '../../lib/presets';
+import { SITE_URL } from '../../lib/link-tree';
+import { VECTOR_ICONS } from '../../lib/icon-registry';
+import { extractLogoAlphaMask } from '../../lib/image-compress';
+import { PresetStrip } from './PresetStrip';
 
 interface StyleControlsProps {
   style: QrStyleConfig;
@@ -249,37 +251,18 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
 
   const advancedSummary = `ECC ${style.ecc} · ${style.exportSize}px`;
 
-  const quickPresets = QR_PRESETS.slice(0, 4);
-
   return (
     <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[#111113]">
-      {/* Compact Quick Bar: 4 Presets + Direct Transparent BG Switch */}
+      {/* Ready-made looks and the transparent background switch */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {quickPresets.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => onChange(p.patch)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50/80 px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:bg-white hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-50"
-            >
-              {p.transparent ? (
-                <span className="checkerboard-bg h-2.5 w-2.5 rounded-full border border-zinc-400 dark:border-zinc-500" />
-              ) : (
-                <span
-                  className="h-2.5 w-2.5 rounded-full border border-black/15 dark:border-white/35"
-                  style={{ backgroundColor: p.swatch }}
-                />
-              )}
-              <span>{p.name}</span>
-            </button>
-          ))}
+        <div className="w-full min-w-0">
+          <PresetStrip style={style} onPick={onChange} />
         </div>
 
         <div className="flex items-center gap-3">
           {/* 1-Click Transparent PNG Toggle */}
           <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
-            <span>Transparent BG</span>
+            <span>Transparent background</span>
             <button
               type="button"
               role="switch"
@@ -332,9 +315,9 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
                 className="h-3 w-3 rounded-full border border-black/15 dark:border-white/20"
                 style={{ backgroundColor: style.fgColor }}
               />
-              <span className="font-mono text-[11px]">{colorSummary}</span>
+              <span className="font-mono text-xs">{colorSummary}</span>
               <ChevronRight
-                className={`h-3.5 w-3.5 text-zinc-400 transition-transform ${
+                className={`h-3.5 w-3.5 text-zinc-500 transition-transform ${
                   openSection === 'colors' ? 'rotate-90' : ''
                 }`}
               />
@@ -429,7 +412,7 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
               )}
 
               <div>
-                <span className="mb-2 block text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                <span className="mb-2 block text-xs font-medium text-zinc-500 dark:text-zinc-400">
                   Quick Swatches
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
@@ -499,9 +482,9 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
               Shape & Margin
             </span>
             <span className="flex items-center gap-2 text-xs text-zinc-500">
-              <span className="text-[11px]">{shapeSummary}</span>
+              <span className="text-xs">{shapeSummary}</span>
               <ChevronRight
-                className={`h-3.5 w-3.5 text-zinc-400 transition-transform ${
+                className={`h-3.5 w-3.5 text-zinc-500 transition-transform ${
                   openSection === 'shape' ? 'rotate-90' : ''
                 }`}
               />
@@ -520,7 +503,7 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
                       key={d.id}
                       type="button"
                       onClick={() => onChange({ dotStyle: d.id })}
-                      className={`flex flex-col items-center gap-1.5 rounded-lg border px-2 py-2 text-[11px] font-medium transition-colors ${
+                      className={`flex flex-col items-center gap-1.5 rounded-lg border px-2 py-2 text-xs font-medium transition-colors ${
                         style.dotStyle === d.id
                           ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
                           : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400'
@@ -548,7 +531,7 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
                       key={e.id}
                       type="button"
                       onClick={() => onChange({ eyeOuterStyle: e.id })}
-                      className={`flex flex-col items-center gap-1.5 rounded-lg border px-2 py-2 text-[11px] font-medium transition-colors ${
+                      className={`flex flex-col items-center gap-1.5 rounded-lg border px-2 py-2 text-xs font-medium transition-colors ${
                         style.eyeOuterStyle === e.id
                           ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
                           : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400'
@@ -575,7 +558,7 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
                       key={e.id}
                       type="button"
                       onClick={() => onChange({ eyeInnerStyle: e.id })}
-                      className={`flex flex-col items-center gap-1.5 rounded-lg border px-2 py-2 text-[11px] font-medium transition-colors ${
+                      className={`flex flex-col items-center gap-1.5 rounded-lg border px-2 py-2 text-xs font-medium transition-colors ${
                         style.eyeInnerStyle === e.id
                           ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
                           : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400'
@@ -627,9 +610,9 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
               Logo & Frame
             </span>
             <span className="flex items-center gap-2 text-xs text-zinc-500">
-              <span className="text-[11px]">{logoFrameSummary}</span>
+              <span className="text-xs">{logoFrameSummary}</span>
               <ChevronRight
-                className={`h-3.5 w-3.5 text-zinc-400 transition-transform ${
+                className={`h-3.5 w-3.5 text-zinc-500 transition-transform ${
                   openSection === 'logo' ? 'rotate-90' : ''
                 }`}
               />
@@ -723,7 +706,7 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
                       onClick={() => fileInputRef.current?.click()}
                       className="flex w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-300 bg-white px-4 py-5 text-xs text-zinc-600 transition-colors hover:border-zinc-500 dark:border-zinc-700 dark:bg-zinc-900/50 dark:text-zinc-400"
                     >
-                      <ImagePlus className="h-5 w-5 text-zinc-400" strokeWidth={1.6} />
+                      <ImagePlus className="h-5 w-5 text-zinc-500" strokeWidth={1.6} />
                       <span className="font-medium text-zinc-800 dark:text-zinc-200">
                         Upload PNG, SVG, or JPG logo
                       </span>
@@ -795,7 +778,7 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
                 <div className="space-y-3 rounded-lg border border-zinc-200 bg-white p-3.5 dark:border-zinc-800 dark:bg-zinc-900/60">
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <div className="mb-1 flex justify-between text-[11px]">
+                      <div className="mb-1 flex justify-between text-xs">
                         <span className="font-medium text-zinc-600 dark:text-zinc-400">Size</span>
                         <span className="font-mono text-zinc-500">
                           {Math.round(style.logoSize * 100)}%
@@ -812,7 +795,7 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
                       />
                     </div>
                     <div>
-                      <div className="mb-1 flex justify-between text-[11px]">
+                      <div className="mb-1 flex justify-between text-xs">
                         <span className="font-medium text-zinc-600 dark:text-zinc-400">
                           Padding
                         </span>
@@ -831,7 +814,7 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
                   </div>
 
                   <div>
-                    <span className="mb-1.5 block text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
+                    <span className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
                       Cutout & Backing
                     </span>
                     <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
@@ -860,7 +843,7 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
                     </div>
                     {style.logoShape === 'silhouette' &&
                       (style.logoType !== 'upload' || !style.logoAlphaMask?.hasTransparency) && (
-                        <p className="mt-1.5 text-[11px] text-zinc-500">
+                        <p className="mt-1.5 text-xs text-zinc-500">
                           Upload a transparent PNG or SVG logo to carve QR dots around its exact edges.
                         </p>
                       )}
@@ -949,9 +932,9 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
               Advanced
             </span>
             <span className="flex items-center gap-2 text-xs text-zinc-500">
-              <span className="font-mono text-[11px]">{advancedSummary}</span>
+              <span className="font-mono text-xs">{advancedSummary}</span>
               <ChevronRight
-                className={`h-3.5 w-3.5 text-zinc-400 transition-transform ${
+                className={`h-3.5 w-3.5 text-zinc-500 transition-transform ${
                   openSection === 'advanced' ? 'rotate-90' : ''
                 }`}
               />
@@ -978,9 +961,9 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
                     >
                       <div className="flex items-baseline justify-between">
                         <span className="font-mono text-xs font-semibold">{lvl.label}</span>
-                        <span className="font-mono text-[10px] opacity-75">{lvl.pct}</span>
+                        <span className="font-mono text-xs opacity-75">{lvl.pct}</span>
                       </div>
-                      <div className="mt-0.5 text-[10px] opacity-75">{lvl.hint}</div>
+                      <div className="mt-0.5 text-xs opacity-75">{lvl.hint}</div>
                     </button>
                   ))}
                 </div>
@@ -1026,7 +1009,7 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
                     ))}
                   </select>
                   {versionAutoUpgraded && (
-                    <p className="mt-1 text-[11px] text-amber-600 dark:text-amber-400">
+                    <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
                       Auto-fitted to v{version} for payload size.
                     </p>
                   )}
@@ -1053,7 +1036,7 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
 
               <div className="rounded-lg border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
                 <div className="mb-1.5 flex items-center justify-between">
-                  <span className="font-mono text-[11px] text-zinc-500">
+                  <span className="font-mono text-xs text-zinc-500">
                     v{version} · {moduleCount}×{moduleCount} · {byteLength} bytes
                   </span>
                   <button
@@ -1063,14 +1046,14 @@ const dotStyles: { id: DotStyle; label: string; preview: string }[] = [
                       setCopiedPayload(true);
                       setTimeout(() => setCopiedPayload(false), 1500);
                     }}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100"
                   >
                     {copiedPayload ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                     {copiedPayload ? 'Copied' : 'Copy'}
                   </button>
                 </div>
-                <pre className="max-h-20 overflow-auto break-all whitespace-pre-wrap font-mono text-[11px] text-zinc-700 dark:text-zinc-300">
-                  {rawPayload || 'https://qraft.vercel.app'}
+                <pre className="max-h-20 overflow-auto break-all whitespace-pre-wrap font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                  {rawPayload || SITE_URL}
                 </pre>
               </div>
             </div>

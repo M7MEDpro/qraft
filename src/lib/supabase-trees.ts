@@ -26,11 +26,16 @@ function rpcHeaders(): HeadersInit {
   };
 }
 
-export async function callRpc<T>(fnName: string, body: Record<string, unknown>): Promise<T> {
+export async function callRpc<T>(
+  fnName: string,
+  body: Record<string, unknown>,
+  init: RequestInit = {},
+): Promise<T> {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fnName}`, {
     method: 'POST',
     headers: rpcHeaders(),
     body: JSON.stringify(body),
+    ...init,
   });
 
   if (!res.ok) {
@@ -45,7 +50,9 @@ export async function callRpc<T>(fnName: string, body: Record<string, unknown>):
     throw new Error(message);
   }
 
-  return (await res.json()) as T;
+  // Functions that return nothing answer 204 with an empty body.
+  const text = await res.text();
+  return (text ? JSON.parse(text) : null) as T;
 }
 
 export async function deployLinkTree(
@@ -145,7 +152,8 @@ export function saveDeploymentToLocal(dep: DeployedLinkTree, name: string): Save
   const existing = loadSavedDeployments().filter((d) => d.id !== dep.id);
   const next: SavedDeployment[] = [{ ...dep, name: name.trim() || dep.id }, ...existing].slice(
     0,
-    10,
+    // Dropping an entry loses its private edit key, so keep plenty.
+    200,
   );
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));

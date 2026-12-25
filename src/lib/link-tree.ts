@@ -927,6 +927,48 @@ export function normalizeLinkTree(raw: unknown): LinkTreeData | null {
   };
 }
 
+function sortKeys(val: unknown): unknown {
+  if (Array.isArray(val)) return val.map(sortKeys);
+  if (!val || typeof val !== 'object') return val;
+  return Object.fromEntries(
+    Object.entries(val)
+      .filter(([, v]) => v !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([k, v]) => [k, sortKeys(v)]),
+  );
+}
+
+/**
+ * A short id for a page's exact content. The database returns object keys in its
+ * own order, so two copies can only be compared after sorting them.
+ */
+export function fingerprint(data: LinkTreeData): string {
+  const text = JSON.stringify(sortKeys(normalizeLinkTree(data)));
+  let a = 0xdeadbeef;
+  let b = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    a = Math.imul(a ^ code, 2654435761);
+    b = Math.imul(b ^ code, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return `${text.length}-${(b >>> 0).toString(36)}${(a >>> 0).toString(36)}`;
+}
+
+export const EMPTY_LINK_TREE: LinkTreeData = {
+  name: '',
+  bio: '',
+  avatarMode: 'initials',
+  avatarValue: '',
+  theme: 'light',
+  accent: '#18181B',
+  style: { ...DEFAULT_LINK_TREE_STYLE },
+  links: [],
+  socials: [],
+  dir: 'auto',
+};
+
 export const DEFAULT_LINK_TREE: LinkTreeData = {
   name: 'Alex Morgan',
   bio: 'Product designer & photographer · Cairo',

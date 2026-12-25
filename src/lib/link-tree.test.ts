@@ -5,6 +5,7 @@ import {
   DEFAULT_LINK_TREE,
   decodeLinkTree,
   encodeLinkTree,
+  fingerprint,
   LINK_TREE_TEMPLATES,
   normalizeExternalHref,
   normalizeLinkTree,
@@ -103,4 +104,10 @@ it('turns typed addresses into safe links', () => {
 it('has unique template ids', () => {
   const ids = LINK_TREE_TEMPLATES.map((t) => t.id);
   expect(new Set(ids).size).toBe(ids.length);
+});
+
+it('compares pages by content, not by the order the database returns keys in', () => {
+  const reversed = Object.fromEntries(Object.entries(DEFAULT_LINK_TREE).reverse()) as unknown as LinkTreeData;
+  expect(fingerprint(reversed)).toBe(fingerprint(DEFAULT_LINK_TREE));
+  expect(fingerprint({ ...DEFAULT_LINK_TREE, bio: 'x' })).not.toBe(fingerprint(DEFAULT_LINK_TREE));
 });

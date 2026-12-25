@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { ChevronDown, FileSpreadsheet, Layers, Plus, X } from 'lucide-react';
-import type { BatchLinkItem, ContentState, QrContentType, SocialPlatform } from '../types/qr';
+import type { BatchLinkItem, ContentState, QrContentType, SocialPlatform } from '../../types/qr';
 
 interface ContentFormProps {
   type: QrContentType;
@@ -176,7 +176,7 @@ export function ContentForm({
                     type="button"
                     onClick={() => onSelectBatchIndex(idx)}
                     title={`Preview QR #${idx + 1}`}
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md font-mono text-[11px] font-semibold transition-colors ${
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md font-mono text-xs font-semibold transition-colors ${
                       isActive
                         ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                         : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'
@@ -208,7 +208,7 @@ export function ContentForm({
                       );
                       onChangeBatchItems(next);
                     }}
-                    className="hidden w-24 rounded-md border border-zinc-200 bg-white px-2 py-1 font-mono text-[11px] text-zinc-700 placeholder:text-zinc-400 focus:border-zinc-500 focus:outline-none sm:block dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300"
+                    className="hidden w-24 rounded-md border border-zinc-200 bg-white px-2 py-1 font-mono text-xs text-zinc-700 placeholder:text-zinc-400 focus:border-zinc-500 focus:outline-none sm:block dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300"
                   />
                   {batchItems.length > 2 && (
                     <button
@@ -222,7 +222,7 @@ export function ContentForm({
                         }
                       }}
                       title="Remove link"
-                      className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-200/70 hover:text-red-600 dark:hover:bg-zinc-800 dark:hover:text-red-400"
+                      className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-200/70 hover:text-red-600 dark:hover:bg-zinc-800 dark:hover:text-red-400"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
