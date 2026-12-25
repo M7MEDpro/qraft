@@ -79,7 +79,7 @@ export const QR_PRESETS: QrPreset[] = [
   },
   {
     id: 'transparent',
-    name: 'Transparent',
+    name: 'Clear',
     swatch: '#09090B',
     transparent: true,
     patch: {

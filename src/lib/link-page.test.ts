@@ -54,6 +54,9 @@ describe('pasted links', () => {
     expect(retargetLink(mine, 'tiktok.com/@a')).toEqual({ url: 'tiktok.com/@a', icon: 'tiktok' });
     const auto = { ...mine, title: 'Instagram' };
     expect(retargetLink(auto, 'tiktok.com/@a').title).toBe('TikTok');
+    const [arabic] = parsePastedLinks('wa.me/201000000000', true);
+    expect(arabic.title).toBe('واتساب');
+    expect(retargetLink(arabic, 'instagram.com/a').title).toBe('إنستجرام');
   });
 });
 
@@ -101,6 +104,17 @@ describe('undo', () => {
     expect(s.present).toBe('');
     s = undoReducer(s, { type: 'redo' });
     expect(s.present).toBe('ab');
+  });
+
+  it('never merges a deletion with what came just before or after it', () => {
+    let s = startUndo('one two');
+    s = undoReducer(s, { type: 'change', next: 'one two three', at: 1000 });
+    s = undoReducer(s, { type: 'change', next: 'one', at: 1100, alone: true });
+    s = undoReducer(s, { type: 'change', next: 'one!', at: 1200 });
+    s = undoReducer(s, { type: 'undo' });
+    expect(s.present).toBe('one');
+    s = undoReducer(s, { type: 'undo' });
+    expect(s.present).toBe('one two three');
   });
 });
 

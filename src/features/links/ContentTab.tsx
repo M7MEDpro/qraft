@@ -15,6 +15,7 @@ import {
 } from '@dnd-kit/sortable';
 import type { LinkTreeData, LinkTreeItem } from '../../types/qr';
 import { createId } from '../../lib/link-detect';
+import { resolveDirection } from '../../lib/link-page';
 import { DEFAULT_LINK_TREE } from '../../lib/link-tree';
 import { cardClass, Field, inputClass } from '../../ui/controls';
 import { AddItems } from './AddItems';
@@ -106,7 +107,7 @@ export function ContentTab({ data, onChange, openItem, onOpenItem, onEditPhoto, 
       </section>
 
       <section aria-label="Links" className="space-y-3">
-        <AddItems onAdd={add} />
+        <AddItems arabic={resolveDirection(data) === 'rtl'} onAdd={add} />
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext items={data.links.map((l) => l.id)} strategy={verticalListSortingStrategy}>
             <ul className="space-y-2">

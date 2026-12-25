@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Check, Pencil, QrCode, Share2 } from 'lucide-react';
 import type { LinkTreeData } from '../../../types/qr';
 import { resolveDirection } from '../../../lib/link-page';
 import { parseLinkTreeFromLocation } from '../../../lib/link-tree';
-import { DEFAULT_QR_STYLE } from '../../../lib/presets';
-import { renderQrSvg } from '../../../lib/qr-renderer';
 import { track } from '../../../lib/stats';
 import { fetchDeployedLinkTree } from '../../../lib/supabase-trees';
 import { Dialog } from '../../../ui/Dialog';
 import { LinkTreeView } from './LinkTreeView';
 import { isDarkPage } from './page-style';
+
+const PageQr = lazy(() => import('./PageQr').then((m) => ({ default: m.PageQr })));
 
 const COPY = {
   ltr: { share: 'Share', copied: 'Link copied', qr: 'Show QR code', close: 'Close', edit: 'Edit a copy' },
@@ -74,11 +74,6 @@ export function LinkTreePage({ deployedId }: { deployedId?: string }) {
     document.title = data.name.trim() || 'Links';
     document.documentElement.lang = dir === 'rtl' ? 'ar' : 'en';
   }, [data, dir]);
-
-  const qrSvg = useMemo(
-    () => (qrOpen ? renderQrSvg(window.location.href, { ...DEFAULT_QR_STYLE, margin: 2 }).svg : ''),
-    [qrOpen],
-  );
 
   if (state.status === 'loading') {
     return (
@@ -187,10 +182,9 @@ export function LinkTreePage({ deployedId }: { deployedId?: string }) {
       </div>
 
       <Dialog open={qrOpen} onClose={() => setQrOpen(false)} title={data.name || copy.qr} closeLabel={copy.close} dir={dir}>
-        <div
-          className="mx-auto w-full max-w-[260px] rounded-lg bg-white [&>svg]:h-auto [&>svg]:w-full"
-          dangerouslySetInnerHTML={{ __html: qrSvg }}
-        />
+        <Suspense fallback={<div className="aspect-square" />}>
+          <PageQr />
+        </Suspense>
       </Dialog>
     </div>
   );

@@ -2,7 +2,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ChevronDown, Clock, Copy, EyeOff, GripVertical, Heading, Star, Trash2 } from 'lucide-react';
 import type { LinkTreeContact, LinkTreeItem } from '../../types/qr';
-import { retargetLink } from '../../lib/link-detect';
+import { detectLink, retargetLink } from '../../lib/link-detect';
 import { isWithinSchedule, parseEmbed } from '../../lib/link-page';
 import { hasContent } from '../../lib/link-tree';
 import { Choice, Field, iconButton, inputClass, Switch } from '../../ui/controls';
@@ -81,7 +81,7 @@ export function LinkCard({ item, open, onToggle, onChange, onDuplicate, onRemove
   });
   const kind = item.kind ?? 'link';
   const contact = item.contact ?? EMPTY_CONTACT;
-  const name = item.title.trim() || contact.name || (kind === 'heading' ? 'Untitled heading' : 'Untitled');
+  const name = item.title.trim() || contact.name || (kind === 'heading' ? 'Untitled heading' : detectLink(item.url).title || 'Untitled');
   const playable = kind !== 'heading' && kind !== 'contact' && parseEmbed(item.url) !== null;
   const status = item.hidden
     ? 'Hidden'
@@ -132,7 +132,7 @@ export function LinkCard({ item, open, onToggle, onChange, onDuplicate, onRemove
             )}
           </span>
           <span className={`min-w-0 flex-1 ${item.hidden ? 'opacity-55' : ''}`}>
-            <span dir="auto" className="flex items-center gap-1.5 text-sm font-medium">
+            <span className="flex items-center gap-1.5 text-sm font-medium">
               <span className="truncate">{name}</span>
               {item.highlight && <Star aria-label="Highlighted" className="h-3.5 w-3.5 shrink-0 fill-amber-500 text-amber-500" />}
             </span>

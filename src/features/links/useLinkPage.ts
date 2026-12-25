@@ -52,6 +52,10 @@ function readStart(): Start {
   };
 }
 
+/** Changes when something is added, deleted or moved, not when it is edited. */
+const itemOrder = (data: LinkTreeData) =>
+  [...data.links, ...(data.socials ?? [])].map((item) => item.id).join();
+
 export function useLinkPage() {
   const [start] = useState(readStart);
   const [history, dispatch] = useReducer(
@@ -72,8 +76,14 @@ export function useLinkPage() {
   const dirty = current !== null && fingerprint(data) !== current.snapshot;
 
   const setData = useCallback(
-    (next: LinkTreeData) => dispatch({ type: 'change', next: { data: next, doc }, at: Date.now() }),
-    [doc],
+    (next: LinkTreeData) =>
+      dispatch({
+        type: 'change',
+        next: { data: next, doc },
+        at: Date.now(),
+        alone: itemOrder(next) !== itemOrder(data),
+      }),
+    [data, doc],
   );
 
   /** Puts another page in the editor. The one being replaced stays one undo away. */
@@ -82,7 +92,7 @@ export function useLinkPage() {
     if (page) {
       setPublished((prev) => ({ ...prev, [nextDoc]: { deployed: page, snapshot: fingerprint(next) } }));
     }
-    dispatch({ type: 'change', next: { data: next, doc: nextDoc }, at: Date.now() });
+    dispatch({ type: 'change', next: { data: next, doc: nextDoc }, at: Date.now(), alone: true });
     setError(null);
   }, []);
 

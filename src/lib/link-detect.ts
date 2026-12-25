@@ -74,12 +74,43 @@ export function detectLink(raw: string): DetectedLink {
   return { icon: 'globe', title: base ? base[0].toUpperCase() + base.slice(1) : '' };
 }
 
+/** Names people use on Arabic pages. Anything missing keeps its own name. */
+const ARABIC_NAMES: Record<string, string> = {
+  Instagram: 'إنستجرام',
+  Facebook: 'فيسبوك',
+  WhatsApp: 'واتساب',
+  TikTok: 'تيك توك',
+  YouTube: 'يوتيوب',
+  X: 'إكس',
+  Threads: 'ثريدز',
+  Snapchat: 'سناب شات',
+  LinkedIn: 'لينكدإن',
+  Telegram: 'تيليجرام',
+  Discord: 'ديسكورد',
+  Spotify: 'سبوتيفاي',
+  InstaPay: 'إنستاباي',
+  PayPal: 'باي بال',
+  Email: 'البريد الإلكتروني',
+  Call: 'اتصل بنا',
+  Message: 'رسالة',
+  Location: 'الموقع',
+  Form: 'استمارة',
+  Document: 'مستند',
+  Files: 'ملفات',
+  PDF: 'ملف PDF',
+  'Book a time': 'احجز موعد',
+};
+
+export function localizeName(name: string, arabic: boolean): string {
+  return arabic ? (ARABIC_NAMES[name] ?? name) : name;
+}
+
 export function createId(prefix = 'l'): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
 /** Reads one or many pasted addresses, separated by new lines or spaces. */
-export function parsePastedLinks(raw: string): LinkTreeItem[] {
+export function parsePastedLinks(raw: string, arabic = false): LinkTreeItem[] {
   const text = raw.trim();
   if (!text) return [];
   const parts = text.split(/\r?\n/).flatMap((line) => {
@@ -91,7 +122,7 @@ export function parsePastedLinks(raw: string): LinkTreeItem[] {
   });
   return parts.filter(Boolean).map((url) => {
     const { icon, title } = detectLink(url);
-    return { id: createId(), title, url, icon };
+    return { id: createId(), title: localizeName(title, arabic), url, icon };
   });
 }
 
@@ -103,8 +134,9 @@ export function retargetLink(item: LinkTreeItem, url: string): Partial<LinkTreeI
   const before = detectLink(item.url);
   const after = detectLink(url);
   const patch: Partial<LinkTreeItem> = { url };
-  if (!item.title.trim() || (item.url.trim() && item.title === before.title)) {
-    patch.title = url.trim() ? after.title : '';
+  const arabic = item.title === ARABIC_NAMES[before.title];
+  if (!item.title.trim() || (item.url.trim() && (arabic || item.title === before.title))) {
+    patch.title = url.trim() ? localizeName(after.title, arabic) : '';
   }
   if (item.icon === 'link' || (item.url.trim() && item.icon === before.icon)) {
     patch.icon = url.trim() ? after.icon : 'link';

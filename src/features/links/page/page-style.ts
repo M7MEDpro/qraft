@@ -6,7 +6,7 @@ import type {
   LinkTreeStyle,
 } from '../../../types/qr';
 import { DEFAULT_IMAGE_TRANSFORM } from '../../../lib/link-tree';
-import { relativeLuminance } from '../../../lib/qr-verify';
+import { relativeLuminance } from '../../../lib/color';
 
 const SYSTEM = '-apple-system, BlinkMacSystemFont, sans-serif';
 

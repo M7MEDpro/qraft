@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { LinkTreeData } from '../../types/qr';
 import { getVectorIcon } from '../../lib/icon-registry';
+import { detectLink } from '../../lib/link-detect';
 import { fetchStats, type PageStats } from '../../lib/stats';
 import type { DeployedLinkTree } from '../../lib/supabase-trees';
 import { cardClass } from '../../ui/controls';
@@ -9,28 +10,61 @@ const PERIODS = [7, 30, 90];
 
 type State = { status: 'loading' | 'error' | 'setup' } | { status: 'ready'; stats: PageStats };
 
+/** Views per day. The line above the bars reads out the day being pointed at. */
 function DayBars({ days }: { days: PageStats['days'] }) {
-  const max = Math.max(1, ...days.map((d) => d.views));
+  const [active, setActive] = useState<number | null>(null);
+  const busiest = Math.max(0, ...days.map((d) => d.views));
+  const max = busiest || 1;
+  const shown = active === null ? null : days[active];
   return (
-    <div role="img" aria-label={`Views per day, highest ${max}`}>
-      <div className="flex h-24 items-end gap-0.5">
-        {days.map((d) => (
+    <div>
+      <p className="mb-2 h-5 text-[13px] text-zinc-700 dark:text-zinc-300">
+        {shown ? `${shown.day}: ${shown.views} views, ${shown.clicks} clicks` : busiest ? `Views per day, busiest day ${busiest}` : 'No visits in this period yet'}
+      </p>
+      <div aria-hidden="true" className="flex h-24 border-b border-zinc-300 dark:border-zinc-700" onPointerLeave={() => setActive(null)}>
+        {days.map((d, i) => (
           <div
             key={d.day}
-            title={`${d.day}: ${d.views} views, ${d.clicks} clicks`}
-            className="flex h-full min-w-0 flex-1 items-end"
+            onPointerEnter={() => setActive(i)}
+            onPointerDown={() => setActive(i)}
+            className="flex h-full min-w-0 flex-1 items-end justify-center px-px"
           >
-            <div
-              className={`w-full rounded-t-sm ${d.views ? 'bg-emerald-600' : 'bg-zinc-200 dark:bg-zinc-800'}`}
-              style={{ height: d.views ? `${Math.max(4, (d.views / max) * 100)}%` : '2px' }}
-            />
+            {d.views > 0 && (
+              <div
+                className={`w-full max-w-6 rounded-t bg-emerald-600 ${active !== null && active !== i ? 'opacity-50' : ''}`}
+                style={{ height: `${Math.max(4, (d.views / max) * 100)}%` }}
+              />
+            )}
           </div>
         ))}
       </div>
-      <div className="mt-1 flex justify-between text-xs text-zinc-600 dark:text-zinc-400">
+      <div aria-hidden="true" className="mt-1 flex justify-between text-xs text-zinc-600 dark:text-zinc-400">
         <span>{days[0]?.day.slice(5)}</span>
         <span>{days.at(-1)?.day.slice(5)}</span>
       </div>
+      <details className="mt-2 text-[13px]">
+        <summary className="flex h-10 w-fit cursor-pointer items-center underline">Show as a table</summary>
+        <div className="max-h-56 overflow-y-auto">
+          <table className="w-full tabular-nums">
+            <thead>
+              <tr className="text-xs text-zinc-600 dark:text-zinc-400">
+                <th className="py-1 text-start font-medium">Day</th>
+                <th className="py-1 text-end font-medium">Views</th>
+                <th className="py-1 text-end font-medium">Clicks</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...days].reverse().map((d) => (
+                <tr key={d.day} className="border-t border-zinc-200 dark:border-zinc-800">
+                  <td className="py-1">{d.day}</td>
+                  <td className="py-1 text-end">{d.views}</td>
+                  <td className="py-1 text-end">{d.clicks}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </div>
   );
 }
@@ -55,7 +89,7 @@ export function StatsCard({ page, data }: { page: DeployedLinkTree; data: LinkTr
   const rows =
     state.status === 'ready'
       ? [
-          ...data.links.map((l) => ({ id: l.id, name: l.title.trim() || l.contact?.name || l.url })),
+          ...data.links.map((l) => ({ id: l.id, name: l.title.trim() || l.contact?.name || detectLink(l.url).title || l.url })),
           ...(data.socials ?? []).map((s) => ({ id: s.id, name: getVectorIcon(s.icon).label })),
         ]
           .map((row) => ({ ...row, clicks: state.stats.items[row.id] ?? 0 }))
@@ -97,7 +131,7 @@ export function StatsCard({ page, data }: { page: DeployedLinkTree; data: LinkTr
             {[
               ['Views', state.stats.views],
               ['Clicks', state.stats.clicks],
-              ['Clicks per 100 views', state.stats.views ? Math.round((state.stats.clicks / state.stats.views) * 100) : 0],
+              ['Clicks per view', state.stats.views ? Math.round((state.stats.clicks / state.stats.views) * 10) / 10 : 0],
             ].map(([label, value]) => (
               <div key={label}>
                 <dt className="text-xs text-zinc-600 dark:text-zinc-400">{label}</dt>

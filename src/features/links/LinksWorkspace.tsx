@@ -96,12 +96,14 @@ export function LinksWorkspace({ page, qr }: { page: LinkPage; qr: ReactNode }) 
             <Redo2 className="h-[18px] w-[18px]" />
           </button>
         </div>
-        <button type="button" disabled={page.busy} onClick={publishNow} className={`${primaryButton} ms-1 hidden lg:inline-flex`}>
-          {page.busy ? 'Working...' : publishLabel}
-        </button>
+        <div className="ms-1 hidden lg:block">
+          <button type="button" disabled={page.busy} onClick={publishNow} className={primaryButton}>
+            {page.busy ? 'Working...' : publishLabel}
+          </button>
+        </div>
       </div>
 
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">
           {tab === 'links' && (
             <ContentTab

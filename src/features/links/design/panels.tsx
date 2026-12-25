@@ -1,6 +1,6 @@
 import type { LinkTreeData, LinkTreeStyle } from '../../../types/qr';
 import { DEFAULT_LINK_TREE_STYLE, LINK_TREE_TEMPLATES, type LinkTreeTemplate } from '../../../lib/link-tree';
-import { computeContrastRatio } from '../../../lib/qr-verify';
+import { computeContrastRatio } from '../../../lib/color';
 import { VECTOR_ICONS } from '../../../lib/icon-registry';
 import { Choice, ColorField, Field, inputClass, Slider } from '../../../ui/controls';
 import { ImagePicker } from '../../../ui/ImagePicker';

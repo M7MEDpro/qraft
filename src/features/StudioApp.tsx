@@ -147,8 +147,8 @@ export function StudioApp() {
             }
           />
         ) : (
-          <div className="mx-auto grid max-w-[1080px] items-start gap-6 px-4 pt-6 pb-8 sm:px-6 lg:grid-cols-12">
-            <div className="space-y-4 lg:col-span-7">
+          <div className="mx-auto grid max-w-[1080px] grid-cols-1 items-start gap-6 px-4 pt-6 pb-8 sm:px-6 lg:grid-cols-12">
+            <div className="min-w-0 space-y-4 lg:col-span-7">
               <section aria-label="Content" className={`${cardClass} p-4 sm:p-5`}>
                 <ContentTypeSelector value={studio.type} onChange={studio.setType} />
                 <div className="mt-4 border-t border-zinc-200 pt-4 dark:border-zinc-800">
@@ -167,7 +167,7 @@ export function StudioApp() {
               </section>
               {controls}
             </div>
-            <div id="qr-preview" className="scroll-mt-20 lg:sticky lg:top-20 lg:col-span-5">
+            <div id="qr-preview" className="min-w-0 scroll-mt-20 lg:sticky lg:top-20 lg:col-span-5">
               {preview}
             </div>
 

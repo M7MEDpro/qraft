@@ -6,18 +6,24 @@ import { parseEmbed } from '../../lib/link-page';
 import { inputClass, primaryButton, secondaryButton } from '../../ui/controls';
 
 /** Videos and songs start as players. Everything else starts as a button. */
-function readItems(text: string): LinkTreeItem[] {
-  return parsePastedLinks(text).map((item) =>
+function readItems(text: string, arabic: boolean): LinkTreeItem[] {
+  return parsePastedLinks(text, arabic).map((item) =>
     parseEmbed(item.url) ? { ...item, kind: 'embed', title: '' } : item,
   );
 }
 
-export function AddItems({ onAdd }: { onAdd: (items: LinkTreeItem[], openFirst?: boolean) => void }) {
+interface AddItemsProps {
+  /** New buttons get Arabic names on an Arabic page. */
+  arabic: boolean;
+  onAdd: (items: LinkTreeItem[], openFirst?: boolean) => void;
+}
+
+export function AddItems({ arabic, onAdd }: AddItemsProps) {
   const [text, setText] = useState('');
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const items = readItems(text);
+    const items = readItems(text, arabic);
     if (items.length === 0) return;
     onAdd(items);
     setText('');
@@ -25,7 +31,7 @@ export function AddItems({ onAdd }: { onAdd: (items: LinkTreeItem[], openFirst?:
 
   const paste = (e: ClipboardEvent<HTMLInputElement>) => {
     if (text) return;
-    const items = readItems(e.clipboardData.getData('text'));
+    const items = readItems(e.clipboardData.getData('text'), arabic);
     if (items.length === 0) return;
     e.preventDefault();
     onAdd(items);
@@ -40,7 +46,7 @@ export function AddItems({ onAdd }: { onAdd: (items: LinkTreeItem[], openFirst?:
           inputMode="url"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="Paste a link, email or phone number"
+          placeholder="Link, email or phone"
           value={text}
           onChange={(e) => setText(e.target.value)}
           onPaste={paste}
@@ -69,7 +75,7 @@ export function AddItems({ onAdd }: { onAdd: (items: LinkTreeItem[], openFirst?:
                 {
                   id: createId(),
                   kind: 'contact',
-                  title: 'Save my contact',
+                  title: arabic ? 'احفظ رقمي' : 'Save my contact',
                   url: '',
                   icon: 'phone',
                   contact: { name: '', phone: '', email: '', org: '' },

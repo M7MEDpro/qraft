@@ -17,13 +17,13 @@
 
 ## Tasks
 
-- [ ] 1. Data model. `src/types/qr.ts`, `src/lib/link-tree.ts`, `src/lib/link-detect.ts`,
+- [x] 1. Data model. `src/types/qr.ts`, `src/lib/link-tree.ts`, `src/lib/link-detect.ts`,
       `src/lib/link-page.ts`. Tests: old fixtures decode, round trip of new fields, detection,
       embeds, direction, schedule.
-- [ ] 2. Visitor page. `src/features/links/page/*`. Headings, socials, embeds, contact, RTL.
-- [ ] 3. Builder. `src/features/links/*` with Links, Design, Publish and phone preview;
+- [x] 2. Visitor page. `src/features/links/page/*`. Headings, socials, embeds, contact, RTL.
+- [x] 3. Builder. `src/features/links/*` with Links, Design, Publish and phone preview;
       `src/lib/undo.ts`, `src/lib/draft.ts` with tests.
-- [ ] 4. Shared preview and stats. `api/page.ts`, `vercel.json`, `src/lib/stats.ts`,
+- [x] 4. Shared preview and stats. `api/page.ts`, `vercel.json`, `src/lib/stats.ts`,
       `supabase/qraft-stats.sql`, tested against PGlite.
-- [ ] 5. QR section. Visual presets, mobile bar, remove the duplicate Link Tree type.
-- [ ] 6. Check in the browser on desktop and mobile, tests, lint, build.
+- [x] 5. QR section. Visual presets, mobile bar, remove the duplicate Link Tree type.
+- [x] 6. Check in the browser on desktop and mobile, tests, lint, build.

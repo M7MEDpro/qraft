@@ -11,7 +11,7 @@ export function PresetStrip({ style, onPick }: { style: QrStyleConfig; onPick: (
     [],
   );
   return (
-    <div className="flex gap-2 overflow-x-auto pb-1">
+    <div className="-mx-1 flex gap-2 overflow-x-auto px-1 [scrollbar-width:none] sm:grid sm:grid-cols-4 sm:overflow-visible [&::-webkit-scrollbar]:hidden">
       {thumbs.map(({ preset, svg }) => {
         const active = Object.entries(preset.patch).every(([key, val]) => style[key as keyof QrStyleConfig] === val);
         return (
@@ -20,7 +20,7 @@ export function PresetStrip({ style, onPick }: { style: QrStyleConfig; onPick: (
             type="button"
             aria-pressed={active}
             onClick={() => onPick(preset.patch)}
-            className={`w-[84px] shrink-0 rounded-lg border-2 p-1.5 transition-colors ${
+            className={`w-[84px] shrink-0 sm:w-auto rounded-lg border-2 p-1.5 transition-colors ${
               active
                 ? 'border-zinc-950 dark:border-zinc-100'
                 : 'border-zinc-200 hover:border-zinc-400 dark:border-zinc-800 dark:hover:border-zinc-600'

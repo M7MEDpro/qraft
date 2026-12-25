@@ -7,7 +7,13 @@ export interface UndoState<T> {
 }
 
 export type UndoAction<T> =
-  | { type: 'change'; next: T; at: number }
+  | {
+      type: 'change';
+      next: T;
+      at: number;
+      /** Always its own step: adding, deleting or moving something. */
+      alone?: boolean;
+    }
   | { type: 'reset'; next: T }
   | { type: 'undo' }
   | { type: 'redo' };
@@ -23,12 +29,12 @@ export function undoReducer<T>(state: UndoState<T>, action: UndoAction<T>): Undo
   switch (action.type) {
     case 'change': {
       if (action.next === state.present) return state;
-      const grouped = state.past.length > 0 && action.at - state.changedAt < GROUP_MS;
+      const grouped = !action.alone && state.past.length > 0 && action.at - state.changedAt < GROUP_MS;
       return {
         past: grouped ? state.past : [...state.past, state.present].slice(-MAX_STEPS),
         present: action.next,
         future: [],
-        changedAt: action.at,
+        changedAt: action.alone ? 0 : action.at,
       };
     }
     case 'reset':
