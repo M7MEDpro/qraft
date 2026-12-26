@@ -1,4 +1,5 @@
 import type { LinkTreeData } from '../types/qr';
+import { normalizeLinkTree, SITE_URL } from './link-tree';
 
 const SUPABASE_URL =
   import.meta.env.VITE_SUPABASE_URL || 'https://fbexkbsxtockidtuursn.supabase.co';
@@ -25,11 +26,16 @@ function rpcHeaders(): HeadersInit {
   };
 }
 
-async function callRpc<T>(fnName: string, body: Record<string, unknown>): Promise<T> {
+export async function callRpc<T>(
+  fnName: string,
+  body: Record<string, unknown>,
+  init: RequestInit = {},
+): Promise<T> {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fnName}`, {
     method: 'POST',
     headers: rpcHeaders(),
     body: JSON.stringify(body),
+    ...init,
   });
 
   if (!res.ok) {
@@ -44,7 +50,9 @@ async function callRpc<T>(fnName: string, body: Record<string, unknown>): Promis
     throw new Error(message);
   }
 
-  return (await res.json()) as T;
+  // Functions that return nothing answer 204 with an empty body.
+  const text = await res.text();
+  return (text ? JSON.parse(text) : null) as T;
 }
 
 export async function deployLinkTree(
@@ -80,7 +88,7 @@ export async function fetchDeployedLinkTree(id: string): Promise<LinkTreeData | 
   );
 
   const row = rows?.[0];
-  return row?.data ?? null;
+  return row ? normalizeLinkTree(row.data) : null;
 }
 
 export async function updateDeployedLinkTree(
@@ -107,14 +115,26 @@ export async function updateDeployedLinkTree(
 
 export function buildDeployedLiveUrl(id: string, origin?: string): string {
   const base =
-    origin ?? (typeof window !== 'undefined' ? window.location.origin : 'https://qraft-zeta.vercel.app');
+    origin ?? (typeof window !== 'undefined' ? window.location.origin : SITE_URL);
   return `${base}/p/${encodeURIComponent(id)}`;
 }
 
+/** The key sits after the #, which browsers never send to a server. */
 export function buildDeployedEditUrl(id: string, editToken: string, origin?: string): string {
   const base =
-    origin ?? (typeof window !== 'undefined' ? window.location.origin : 'https://qraft-zeta.vercel.app');
-  return `${base}/?edit=${encodeURIComponent(id)}&key=${encodeURIComponent(editToken)}`;
+    origin ?? (typeof window !== 'undefined' ? window.location.origin : SITE_URL);
+  return `${base}/links#edit=${encodeURIComponent(id)}&key=${encodeURIComponent(editToken)}`;
+}
+
+/** Reads an edit link, in the current form or the older ?edit=&key= form. */
+export function parseEditLink(search: string, hash: string): { id: string; key: string } | null {
+  for (const raw of [hash.replace(/^#/, ''), search]) {
+    const params = new URLSearchParams(raw);
+    const id = params.get('edit')?.trim();
+    const key = params.get('key')?.trim();
+    if (id && key) return { id, key };
+  }
+  return null;
 }
 
 export function loadSavedDeployments(): SavedDeployment[] {
@@ -132,7 +152,8 @@ export function saveDeploymentToLocal(dep: DeployedLinkTree, name: string): Save
   const existing = loadSavedDeployments().filter((d) => d.id !== dep.id);
   const next: SavedDeployment[] = [{ ...dep, name: name.trim() || dep.id }, ...existing].slice(
     0,
-    10,
+    // Dropping an entry loses its private edit key, so keep plenty.
+    200,
   );
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));

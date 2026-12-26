@@ -6,7 +6,6 @@ import {
   Contact,
   FileText,
   Globe,
-  Link2,
   Mail,
   MapPin,
   MessageCircle,
@@ -14,7 +13,7 @@ import {
   Phone,
   Wifi,
 } from 'lucide-react';
-import type { QrContentType } from '../types/qr';
+import type { QrContentType } from '../../types/qr';
 
 interface ContentTypeSelectorProps {
   value: QrContentType;
@@ -22,11 +21,10 @@ interface ContentTypeSelectorProps {
 }
 
 const PRIMARY_TYPES: { id: QrContentType; label: string; icon: typeof Globe }[] = [
-  { id: 'url', label: 'URL', icon: Globe },
+  { id: 'url', label: 'Link', icon: Globe },
   { id: 'wifi', label: 'Wi-Fi', icon: Wifi },
   { id: 'vcard', label: 'Contact', icon: Contact },
   { id: 'whatsapp', label: 'WhatsApp', icon: MessageCircle },
-  { id: 'linktree', label: 'Link Tree', icon: Link2 },
 ];
 
 const MORE_TYPES: { id: QrContentType; label: string; hint: string; icon: typeof Globe }[] = [
@@ -76,7 +74,7 @@ export function ContentTypeSelector({ value, onChange }: ContentTypeSelectorProp
               onChange(item.id);
               setOpen(false);
             }}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border h-10 px-3 text-[13px] font-medium transition-colors ${
               active
                 ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
                 : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-100'
@@ -94,7 +92,7 @@ export function ContentTypeSelector({ value, onChange }: ContentTypeSelectorProp
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+          className={`inline-flex items-center gap-1.5 rounded-lg border h-10 px-3 text-[13px] font-medium transition-colors ${
             activeMore
               ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
               : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-100'
@@ -135,7 +133,7 @@ export function ContentTypeSelector({ value, onChange }: ContentTypeSelectorProp
                   <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
                   <div className="min-w-0 flex-1">
                     <div className="text-xs font-medium">{item.label}</div>
-                    <div className={`text-[10px] ${active ? 'opacity-75' : 'text-zinc-400'}`}>
+                    <div className={`text-xs ${active ? 'opacity-75' : 'text-zinc-500'}`}>
                       {item.hint}
                     </div>
                   </div>

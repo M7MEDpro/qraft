@@ -207,7 +207,15 @@ export type LinkTreeBgMode = 'solid' | 'gradient' | 'image';
 export type LinkTreePattern = 'none' | 'dots' | 'grid';
 export type LinkTreeButtonStyle = 'fill' | 'outline' | 'soft' | 'shadow' | 'glass';
 export type LinkTreeButtonRadius = 'sharp' | 'rounded' | 'pill';
-export type LinkTreeFont = 'sans' | 'serif' | 'display' | 'mono';
+export type LinkTreeFont =
+  | 'sans'
+  | 'serif'
+  | 'display'
+  | 'mono'
+  | 'cairo'
+  | 'tajawal'
+  | 'amiri';
+export type LinkTreeDirection = 'auto' | 'ltr' | 'rtl';
 export type LinkTreeAlign = 'center' | 'left';
 export type LinkTreeLayout = 'list' | 'grid';
 export type LinkTreeAvatarShape = 'circle' | 'rounded' | 'wide';
@@ -267,14 +275,37 @@ export interface LinkTreeStyle {
   coverTransform?: ImageTransform;
 }
 
+/** 'link' is a normal button. Items saved before kinds existed have none and are links. */
+export type LinkTreeItemKind = 'link' | 'heading' | 'embed' | 'contact';
+
+export interface LinkTreeContact {
+  name: string;
+  phone: string;
+  email: string;
+  org: string;
+}
+
+export interface LinkTreeSocial {
+  id: string;
+  icon: string;
+  url: string;
+}
+
 export interface LinkTreeItem {
   id: string;
+  kind?: LinkTreeItemKind;
   title: string;
   subtitle?: string;
   url: string;
   icon: string;
   customIcon?: string;
   highlight?: boolean;
+  /** Kept in the editor, not shown to visitors. */
+  hidden?: boolean;
+  /** ISO timestamps. The item shows from startAt until endAt. */
+  startAt?: string;
+  endAt?: string;
+  contact?: LinkTreeContact;
 }
 
 export interface LinkTreeData {
@@ -286,6 +317,9 @@ export interface LinkTreeData {
   accent: string;
   style: LinkTreeStyle;
   links: LinkTreeItem[];
+  socials?: LinkTreeSocial[];
+  /** Text direction. 'auto' follows the page's own text. */
+  dir?: LinkTreeDirection;
 }
 
 export interface QrHistoryEntry {

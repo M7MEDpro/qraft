@@ -11,13 +11,18 @@ import type {
   LinkTreeButtonSpacing,
   LinkTreeButtonStyle,
   LinkTreeCoverStyle,
+  LinkTreeContact,
   LinkTreeData,
   LinkTreeFont,
+  LinkTreeItem,
+  LinkTreeItemKind,
   LinkTreeLayout,
   LinkTreePattern,
   LinkTreeStyle,
   LinkTreeTheme,
 } from '../types/qr';
+
+export const SITE_URL = 'https://qraft-zeta.vercel.app';
 
 export const DEFAULT_IMAGE_TRANSFORM: ImageTransform = {
   zoom: 100,
@@ -225,6 +230,83 @@ export const LINK_TREE_TEMPLATES: LinkTreeTemplate[] = [
       font: 'sans',
     },
   },
+  {
+    id: 'nile-cairo',
+    name: 'Nile (Arabic)',
+    theme: 'light',
+    accent: '#0F766E',
+    style: {
+      ...DEFAULT_LINK_TREE_STYLE,
+      bgMode: 'gradient',
+      bgColor: '#F0FDFA',
+      bgColor2: '#CFE9F1',
+      bgAngle: 170,
+      textColor: '#134E4A',
+      subtextColor: '#3F6B69',
+      btnRadius: 'pill',
+      btnTextColor: '#134E4A',
+      btnBorderColor: '#B7DDD9',
+      font: 'cairo',
+      coverStyle: 'accent',
+    },
+  },
+  {
+    id: 'khan-amiri',
+    name: 'Khan (Arabic)',
+    theme: 'dark',
+    accent: '#D9A441',
+    style: {
+      ...DEFAULT_LINK_TREE_STYLE,
+      bgMode: 'gradient',
+      bgColor: '#2A1215',
+      bgColor2: '#4A1D24',
+      bgAngle: 165,
+      textColor: '#FBF3E4',
+      subtextColor: '#DCC7A8',
+      btnStyle: 'outline',
+      btnRadius: 'sharp',
+      btnColor: '#2A1215',
+      btnTextColor: '#FBF3E4',
+      btnBorderColor: '#D9A441',
+      font: 'amiri',
+    },
+  },
+  {
+    id: 'market-tajawal',
+    name: 'Souq (Arabic)',
+    theme: 'light',
+    accent: '#C2410C',
+    style: {
+      ...DEFAULT_LINK_TREE_STYLE,
+      bgColor: '#FFF4E6',
+      bgColor2: '#FFE2C2',
+      textColor: '#431407',
+      subtextColor: '#7C4A2D',
+      btnStyle: 'shadow',
+      btnTextColor: '#431407',
+      btnBorderColor: '#431407',
+      font: 'tajawal',
+      avatarShape: 'rounded',
+    },
+  },
+  {
+    id: 'shop-grid',
+    name: 'Shop Grid',
+    theme: 'light',
+    accent: '#BE185D',
+    style: {
+      ...DEFAULT_LINK_TREE_STYLE,
+      bgColor: '#FFF1F5',
+      bgColor2: '#FBCFE0',
+      textColor: '#500724',
+      subtextColor: '#8A3B5B',
+      btnTextColor: '#500724',
+      btnBorderColor: '#F6C6D8',
+      font: 'display',
+      layout: 'grid',
+      coverStyle: 'gradient',
+    },
+  },
 ];
 
 type CompactTransformWire =
@@ -318,10 +400,83 @@ function deserializeTransform(raw: unknown): ImageTransform | undefined {
   };
 }
 
+/** Everything added after the first release. Older decoders ignore it. */
+interface CompactLinkExtras {
+  h?: 1;
+  x?: 1;
+  k?: 'h' | 'e' | 'c';
+  f?: string;
+  u?: string;
+  c?: [string, string, string, string];
+}
+
 type CompactLinkTuple =
   | [string, string, string]
   | [string, string, string, string]
-  | [string, string, string, string, string];
+  | [string, string, string, string, string]
+  | [string, string, string, string, string, CompactLinkExtras];
+
+const KIND_TO_WIRE = { heading: 'h', embed: 'e', contact: 'c' } as const;
+const WIRE_TO_KIND: Record<string, LinkTreeItemKind> = {
+  h: 'heading',
+  e: 'embed',
+  c: 'contact',
+};
+
+const FONTS: LinkTreeFont[] = ['sans', 'serif', 'display', 'mono', 'cairo', 'tajawal', 'amiri'];
+
+function validDate(val: unknown): string | undefined {
+  return typeof val === 'string' && !Number.isNaN(Date.parse(val)) ? val : undefined;
+}
+
+function encodeExtras(item: LinkTreeItem): CompactLinkExtras | null {
+  const x: CompactLinkExtras = {};
+  if (item.highlight) x.h = 1;
+  if (item.hidden) x.x = 1;
+  if (item.kind && item.kind !== 'link') x.k = KIND_TO_WIRE[item.kind];
+  if (validDate(item.startAt)) x.f = item.startAt;
+  if (validDate(item.endAt)) x.u = item.endAt;
+  if (item.kind === 'contact' && item.contact) {
+    const { name, phone, email, org } = item.contact;
+    x.c = [name, phone, email, org];
+  }
+  return Object.keys(x).length > 0 ? x : null;
+}
+
+function decodeExtras(raw: unknown): Partial<LinkTreeItem> {
+  if (!raw || typeof raw !== 'object') return {};
+  const x = raw as CompactLinkExtras;
+  const out: Partial<LinkTreeItem> = {};
+  if (x.h === 1) out.highlight = true;
+  if (x.x === 1) out.hidden = true;
+  if (x.k && WIRE_TO_KIND[x.k]) out.kind = WIRE_TO_KIND[x.k];
+  const startAt = validDate(x.f);
+  const endAt = validDate(x.u);
+  if (startAt) out.startAt = startAt;
+  if (endAt) out.endAt = endAt;
+  if (out.kind === 'contact') {
+    const c = Array.isArray(x.c) ? x.c : [];
+    out.contact = {
+      name: String(c[0] ?? ''),
+      phone: String(c[1] ?? ''),
+      email: String(c[2] ?? ''),
+      org: String(c[3] ?? ''),
+    };
+  }
+  return out;
+}
+
+function hasContact(c?: LinkTreeContact): boolean {
+  return Boolean(c && (c.name.trim() || c.phone.trim() || c.email.trim()));
+}
+
+/** True when the item has something to show a visitor. */
+export function hasContent(item: LinkTreeItem): boolean {
+  if (item.kind === 'heading') return Boolean(item.title.trim());
+  if (item.kind === 'contact') return hasContact(item.contact);
+  if (item.kind === 'embed') return Boolean(item.url.trim());
+  return Boolean(item.title.trim() || item.url.trim());
+}
 
 interface CompactTreeWire {
   n: string;
@@ -332,6 +487,10 @@ interface CompactTreeWire {
   a?: string;
   s?: CompactStyleWire;
   l: CompactLinkTuple[];
+  /** Social icons as [icon, url]. */
+  o?: [string, string][];
+  /** Text direction, when not automatic. */
+  d?: 'ltr' | 'rtl';
 }
 
 const VALID_THEMES: LinkTreeTheme[] = ['light', 'dark', 'stone', 'contrast'];
@@ -458,7 +617,7 @@ function wireToLinkTreeData(
         ? s.sp
         : baseStyle.btnSpacing,
     font:
-      s?.fn === 'serif' || s?.fn === 'display' || s?.fn === 'mono' || s?.fn === 'sans'
+      s?.fn && FONTS.includes(s.fn)
         ? s.fn
         : baseStyle.font,
     align: s?.al === 'left' || s?.al === 'center' ? s.al : baseStyle.align,
@@ -504,10 +663,23 @@ function wireToLinkTreeData(
         icon: String(row[2] ?? 'link'),
         ...(typeof row[3] === 'string' && row[3] ? { customIcon: row[3] } : {}),
         ...(typeof row[4] === 'string' && row[4] ? { subtitle: row[4] } : {}),
+        ...decodeExtras(row[5]),
       })),
+    ...(Array.isArray(wire.o)
+      ? {
+          socials: wire.o
+            .filter((row) => Array.isArray(row) && typeof row[1] === 'string')
+            .map((row, idx) => ({ id: `social-${idx}`, icon: String(row[0]), url: row[1] })),
+        }
+      : {}),
+    ...(wire.d === 'rtl' || wire.d === 'ltr' ? { dir: wire.d } : {}),
   };
 }
 
+/**
+ * Packs a page into its own link. Hidden items are left out: anyone holding the
+ * link could read them, and they would only make the QR code denser.
+ */
 export function encodeLinkTree(data: LinkTreeData): string {
   const modeMap = { initials: 'i', icon: 'c', image: 'u' } as const;
   const st = data.style ?? DEFAULT_LINK_TREE_STYLE;
@@ -527,19 +699,24 @@ export function encodeLinkTree(data: LinkTreeData): string {
   const wire: CompactTreeWire = {
     n: data.name.trim(),
     l: data.links
-      .filter((item) => item.title.trim() || item.url.trim())
+      .filter((item) => !item.hidden && hasContent(item))
       .map((item): CompactLinkTuple => {
         const title = item.title.trim();
         const url = item.url.trim();
         const icon = item.icon || 'link';
         const customIcon = item.icon === 'custom' && item.customIcon?.trim() ? item.customIcon.trim() : '';
         const subtitle = item.subtitle?.trim() || '';
+        const extras = encodeExtras(item);
+        if (extras) return [title, url, icon, customIcon, subtitle, extras];
         if (subtitle) return [title, url, icon, customIcon, subtitle];
         if (customIcon) return [title, url, icon, customIcon];
         return [title, url, icon];
       }),
   };
   if (data.bio.trim()) wire.b = data.bio.trim();
+  const socials = (data.socials ?? []).filter((item) => item.url.trim());
+  if (socials.length > 0) wire.o = socials.map((item) => [item.icon, item.url.trim()]);
+  if (data.dir === 'rtl' || data.dir === 'ltr') wire.d = data.dir;
   if (data.avatarMode !== 'initials') wire.m = modeMap[data.avatarMode];
   if (!avatarBin && data.avatarValue.trim()) wire.v = data.avatarValue.trim();
   if (data.theme !== 'light') wire.t = data.theme;
@@ -671,7 +848,7 @@ export function decodeLinkTree(encoded: string): LinkTreeData | null {
 
 export function buildLinkTreeUrl(data: LinkTreeData, origin?: string): string {
   const base =
-    origin ?? (typeof window !== 'undefined' ? window.location.origin : 'https://qraft.vercel.app');
+    origin ?? (typeof window !== 'undefined' ? window.location.origin : SITE_URL);
   const encoded = encodeLinkTree(data);
   return `${base}/t#${encoded}`;
 }
@@ -685,12 +862,112 @@ export function parseLinkTreeFromLocation(): { data: LinkTreeData | null; rawEnc
   return { data: decodeLinkTree(encoded), rawEncoded: encoded };
 }
 
+/**
+ * Turns whatever the owner typed into a link that is safe to put in an href.
+ * Unknown schemes such as javascript: end up as a harmless https address.
+ */
 export function normalizeExternalHref(raw: string): string {
   const t = raw.trim();
   if (!t) return '#';
-  if (/^(https?:|mailto:|tel:)/i.test(t)) return t;
+  if (/^(https?|mailto|tel|sms|whatsapp|tg|geo):/i.test(t)) return t;
+  if (/^[^\s@/:]+@[^\s@/:]+\.[a-z]{2,}$/i.test(t)) return `mailto:${t}`;
+  if (/^\+?[\d\s().-]{7,}$/.test(t)) {
+    const digits = t.replace(/[^\d+]/g, '');
+    if (digits.replace('+', '').length >= 7 && !/^\d+(\.\d+){3}$/.test(t)) return `tel:${digits}`;
+  }
   return `https://${t}`;
 }
+
+/**
+ * Fills in anything missing from stored page data, so pages saved by older
+ * versions, or damaged ones, still render.
+ */
+export function normalizeLinkTree(raw: unknown): LinkTreeData | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const d = raw as Partial<LinkTreeData>;
+  const text = (val: unknown) => (typeof val === 'string' ? val : '');
+  const links = Array.isArray(d.links) ? d.links : [];
+  const socials = Array.isArray(d.socials) ? d.socials : [];
+  const style = d.style && typeof d.style === 'object' ? d.style : {};
+  return {
+    name: text(d.name),
+    bio: text(d.bio),
+    avatarMode: d.avatarMode === 'icon' || d.avatarMode === 'image' ? d.avatarMode : 'initials',
+    avatarValue: text(d.avatarValue),
+    theme: d.theme && VALID_THEMES.includes(d.theme) ? d.theme : 'light',
+    accent: isHex(d.accent) ? d.accent : '#18181B',
+    style: { ...DEFAULT_LINK_TREE_STYLE, ...style },
+    links: links
+      .filter((item): item is LinkTreeItem => Boolean(item) && typeof item === 'object')
+      .map((item, idx) => ({
+        ...item,
+        id: text(item.id) || `link-${idx}`,
+        title: text(item.title),
+        url: text(item.url),
+        icon: text(item.icon) || 'link',
+        ...(item.kind === 'contact'
+          ? {
+              contact: {
+                name: text(item.contact?.name),
+                phone: text(item.contact?.phone),
+                email: text(item.contact?.email),
+                org: text(item.contact?.org),
+              },
+            }
+          : {}),
+      })),
+    socials: socials
+      .filter((item) => Boolean(item) && typeof item === 'object')
+      .map((item, idx) => ({
+        id: text(item.id) || `social-${idx}`,
+        icon: text(item.icon) || 'link',
+        url: text(item.url),
+      })),
+    dir: d.dir === 'rtl' || d.dir === 'ltr' ? d.dir : 'auto',
+  };
+}
+
+function sortKeys(val: unknown): unknown {
+  if (Array.isArray(val)) return val.map(sortKeys);
+  if (!val || typeof val !== 'object') return val;
+  return Object.fromEntries(
+    Object.entries(val)
+      .filter(([, v]) => v !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([k, v]) => [k, sortKeys(v)]),
+  );
+}
+
+/**
+ * A short id for a page's exact content. The database returns object keys in its
+ * own order, so two copies can only be compared after sorting them.
+ */
+export function fingerprint(data: LinkTreeData): string {
+  const text = JSON.stringify(sortKeys(normalizeLinkTree(data)));
+  let a = 0xdeadbeef;
+  let b = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    a = Math.imul(a ^ code, 2654435761);
+    b = Math.imul(b ^ code, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return `${text.length}-${(b >>> 0).toString(36)}${(a >>> 0).toString(36)}`;
+}
+
+export const EMPTY_LINK_TREE: LinkTreeData = {
+  name: '',
+  bio: '',
+  avatarMode: 'initials',
+  avatarValue: '',
+  theme: 'light',
+  accent: '#18181B',
+  style: { ...DEFAULT_LINK_TREE_STYLE },
+  links: [],
+  socials: [],
+  dir: 'auto',
+};
 
 export const DEFAULT_LINK_TREE: LinkTreeData = {
   name: 'Alex Morgan',
